@@ -68,8 +68,9 @@ Architektur. Kurzüberblick: [README](../README.md); Änderungen der Reihe nach:
   Inhalte; das Fach lässt sich wie jedes andere löschen. Rechenaufgaben daraus löst man auf Papier und gleicht
   sie Schritt für Schritt ab (`lib/ui/panik/panik_paper_view.dart`: „Stimmt“/„Hier falsch“, beim ersten Fehler die
   Ursache – landet im Antwort-Protokoll).
-- **Panik-Modus** (`lib/ui/panik/panik_screen.dart`, Plan `lib/services/panik_planner.dart`; Fach → Lernen →
-  Panik-Modus): Klausurdatum, Lernstunden, Laplace-Tabelle erlaubt; Tagesplan jeden Tag neu aus dem Stand (neue Typen
+- **Panik-Modus** (`lib/ui/panik/panik_screen.dart`, Plan `lib/services/panik_planner.dart`; Panik-Fach öffnen →
+  großer Knopf „Panik-Modus starten“, das Fach hat keine Reiter): oben immer genau ein großer Knopf für den nächsten
+  Schritt („Jetzt: …“), darunter der Tag nur als Überblick. Klausurdatum, Lernstunden, Laplace-Tabelle erlaubt; Tagesplan jeden Tag neu aus dem Stand (neue Typen
   in der ersten Hälfte, Pflichtkern zuerst; gemischte Sätze ohne Überschrift mit „Welches Verfahren?“; Wiederholung
   nach 2/5/10 Tagen und in den letzten 2–4 Tagen; Formelabruf; Blöcke à 50 min mit Pausen; gestrichene Typen offen).
   Neuer Typ: Beispiel → Fading mit Prinzip-Frage → erster Schritt vorgegeben → frei (adaptiv, ohne Beispiele, sobald

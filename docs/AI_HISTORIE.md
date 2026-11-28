@@ -1932,3 +1932,12 @@ Dritte Runde (gründliche Code-Analyse, siehe `CODE_ANALYSE.md`):
     (Store settings `panik_<Fach>`, nur Gerät; in `ModuleRepository.deleteCascade` mitgelöscht). Einstieg
     `module-panik` in ModuleDetailScreen, Einführung „Panik-Modus“. Tests: panik_planner_test (Simulation 14/21/42 Tage,
     verpasste Tage), panik_flow_test, panik_paper_view_test (erweitert), panik_screen_test.
+
+
+142. Panik-Modus einfacher bedienbar: Fach-Seite zeigt bei `PanikScreen.hasContent(flashcards)` keine Reiter
+    (`module-tabs` weg), nur `PanikBigButton` (`module-panik`, „Panik-Modus starten“) plus kurzer Hinweis. Im
+    `PanikScreen` oben genau ein großer Knopf: Eingangstest (`panik-placement`, darunter `panik-placement-skip`)
+    solange nicht erledigt, sonst der erste offene Block (`panik-next`, „Jetzt: …“), sonst `panik-today-done`.
+    Block-Liste nur noch Überblick (nicht tippbar, `panik-block-<i>` mit Haken/aktuellem Block); `_placementCard`
+    entfernt, Texte je Block in `_blockText`. Tests: Panik-Fach am Handy (412 px, keine Reiter, Knopf > 80 px),
+    Panik-Bildschirm über `panik-next`.

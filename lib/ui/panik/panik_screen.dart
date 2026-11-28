@@ -112,26 +112,73 @@ class _PanikScreenState extends State<PanikScreen> {
       mocksDone: state.mocks.where((m) => calendarDaysBetween(m.date, now) != 0).length,
     );
     final mockToday = state.mocks.any((m) => calendarDaysBetween(m.date, now) == 0);
+    final done = [
+      for (final (i, b) in plan.blocks.indexed)
+        switch (b.kind) {
+          PlanBlockKind.newType => introducedToday.contains(b.typeId),
+          PlanBlockKind.mixed => plan.blocks.take(i + 1).where((x) => x.kind == PlanBlockKind.mixed).length <= state.mixedDoneOn(now),
+          PlanBlockKind.formulas => state.formulasDoneOn(now),
+          PlanBlockKind.mock => mockToday,
+        },
+    ];
+    final next = done.indexOf(false);
+    final nextText = next >= 0 ? _blockText(plan.blocks[next], progress, titles) : null;
+    final placement = !state.placementDone && plan.phase != PlanPhase.examDay && plan.phase != PlanPhase.over;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         _header(c, module, plan),
         if (plan.phase == PlanPhase.examDay || plan.phase == PlanPhase.over) _examDay(c),
-        if (!state.placementDone && plan.phase != PlanPhase.examDay) _placementCard(c, state, cards, types),
+        const SizedBox(height: 14),
+        // Immer nur EIN nächster Schritt als großer Knopf – nichts auswählen müssen.
+        if (placement) ...[
+          PanikBigButton(
+            key: const ValueKey('panik-placement'),
+            icon: Icons.flag_outlined,
+            title: 'Jetzt: Eingangstest',
+            subtitle: 'Eine Aufgabe je Pflichtkern-Typ. Was schon sicher sitzt, überspringt später die Beispiele.',
+            onTap: () async {
+              final placed = await Navigator.of(context).push<Set<String>>(
+                MaterialPageRoute(builder: (_) => _PanikPlacementScreen(cards: cards, types: types.where((t) => t.core).toList())),
+              );
+              if (placed == null) return;
+              await state.copyWith(placementDone: true, placedOut: {...state.placedOut, ...placed}).save();
+              await _reload();
+            },
+          ),
+          Center(
+            child: TextButton(
+              key: const ValueKey('panik-placement-skip'),
+              onPressed: () async {
+                await state.copyWith(placementDone: true).save();
+                await _reload();
+              },
+              child: const Text('Eingangstest überspringen'),
+            ),
+          ),
+        ] else if (next >= 0)
+          PanikBigButton(
+            key: const ValueKey('panik-next'),
+            icon: nextText!.$3,
+            title: 'Jetzt: ${nextText.$1}',
+            subtitle: '${plan.blocks[next].minutes} min · ${nextText.$2}',
+            onTap: () => _startBlock(plan.blocks[next], plan, state, cards, progress, concepts),
+          )
+        else if (plan.blocks.isNotEmpty)
+          Container(
+            key: const ValueKey('panik-today-done'),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: c.goodSoft, borderRadius: BorderRadius.circular(22)),
+            child: Text('Für heute fertig. Jetzt Pause – Schlaf festigt, was du heute gerechnet hast.',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.ink, height: 1.4)),
+          ),
         if (plan.dropped.isNotEmpty) _dropped(c, plan, titles),
         if (plan.blocks.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('Heute', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.ink)),
-          const SizedBox(height: 8),
-          for (final (i, b) in plan.blocks.indexed)
-            _blockTile(c, i, b, plan, state, cards, progress, titles, concepts,
-                done: switch (b.kind) {
-                  PlanBlockKind.newType => introducedToday.contains(b.typeId),
-                  PlanBlockKind.mixed => plan.blocks.take(i + 1).where((x) => x.kind == PlanBlockKind.mixed).length <= state.mixedDoneOn(now),
-                  PlanBlockKind.formulas => state.formulasDoneOn(now),
-                  PlanBlockKind.mock => mockToday,
-                }),
+          const SizedBox(height: 18),
+          Text('Heute insgesamt', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+          const SizedBox(height: 6),
+          for (final (i, b) in plan.blocks.indexed) _blockTile(c, i, b, progress, titles, done: done[i], current: !placement && i == next),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text('Danach ist Schluss – Schlaf in der ganzen Lernphase zählt mehr als eine lange Nacht.',
@@ -190,45 +237,6 @@ class _PanikScreenState extends State<PanikScreen> {
         ),
       );
 
-  Widget _placementCard(AppColors c, PanikState state, List<Flashcard> cards, List<PlanType> types) => Card(
-        margin: const EdgeInsets.only(top: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Eingangstest (optional)', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-              const SizedBox(height: 4),
-              Text('Eine Aufgabe je Pflichtkern-Typ. Was schon sicher sitzt, überspringt die Beispielphase.',
-                  style: TextStyle(color: c.inkMuted, height: 1.4)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, children: [
-                FilledButton(
-                  key: const ValueKey('panik-placement'),
-                  onPressed: () async {
-                    final placed = await Navigator.of(context).push<Set<String>>(
-                      MaterialPageRoute(builder: (_) => _PanikPlacementScreen(cards: cards, types: types.where((t) => t.core).toList())),
-                    );
-                    if (placed == null) return;
-                    await state.copyWith(placementDone: true, placedOut: {...state.placedOut, ...placed}).save();
-                    await _reload();
-                  },
-                  child: const Text('Starten'),
-                ),
-                TextButton(
-                  key: const ValueKey('panik-placement-skip'),
-                  onPressed: () async {
-                    await state.copyWith(placementDone: true).save();
-                    await _reload();
-                  },
-                  child: const Text('Überspringen'),
-                ),
-              ]),
-            ],
-          ),
-        ),
-      );
-
   Widget _dropped(AppColors c, DayPlan plan, Map<String, String> titles) => Container(
         key: const ValueKey('panik-dropped'),
         margin: const EdgeInsets.only(top: 12),
@@ -241,42 +249,45 @@ class _PanikScreenState extends State<PanikScreen> {
         ),
       );
 
-  Widget _blockTile(
-    AppColors c,
-    int i,
-    PlanBlock b,
-    DayPlan plan,
-    PanikState state,
-    List<Flashcard> cards,
-    Map<String, TypeProgress> progress,
-    Map<String, String> titles,
-    List<Concept> concepts, {
-    required bool done,
-  }) {
-    final (String title, String subtitle, IconData icon) = switch (b.kind) {
-      PlanBlockKind.newType => (
-          'Neu: ${titles[b.typeId] ?? b.typeId}',
-          (progress[b.typeId]?.mastered ?? false) ? 'Sitzt schon – direkt Aufgaben' : 'Beispiel → Fading → selbst rechnen',
-          Icons.lightbulb_outline
-        ),
-      PlanBlockKind.mixed => (
-          'Gemischt, ohne Überschrift',
-          'Erst Verfahren wählen, dann rechnen. Fühlt sich schwerer an als Blockweise – wirkt aber besser '
-              '(eine Woche später 63 % statt 20 %, Rohrer & Taylor 2007).',
-          Icons.shuffle
-        ),
-      PlanBlockKind.mock => ('Probeklausur', 'Unter Zeitdruck, mit den erlaubten Hilfsmitteln, danach abgleichen', Icons.assignment_outlined),
-      PlanBlockKind.formulas => ('Formelabruf', 'Formeln aus dem Kopf – erst auf ein leeres Blatt, dann aufdecken', Icons.functions),
-    };
-    return Card(
+  (String, String, IconData) _blockText(PlanBlock b, Map<String, TypeProgress> progress, Map<String, String> titles) => switch (b.kind) {
+        PlanBlockKind.newType => (
+            'Neu: ${titles[b.typeId] ?? b.typeId}',
+            (progress[b.typeId]?.mastered ?? false) ? 'Sitzt schon – direkt Aufgaben' : 'Beispiel → Fading → selbst rechnen',
+            Icons.lightbulb_outline
+          ),
+        PlanBlockKind.mixed => (
+            'Gemischt, ohne Überschrift',
+            'Erst Verfahren wählen, dann rechnen. Fühlt sich schwerer an als Blockweise – wirkt aber besser '
+                '(eine Woche später 63 % statt 20 %, Rohrer & Taylor 2007).',
+            Icons.shuffle
+          ),
+        PlanBlockKind.mock => ('Probeklausur', 'Unter Zeitdruck, mit den erlaubten Hilfsmitteln, danach abgleichen', Icons.assignment_outlined),
+        PlanBlockKind.formulas => ('Formelabruf', 'Formeln aus dem Kopf – erst auf ein leeres Blatt, dann aufdecken', Icons.functions),
+      };
+
+  /// Überblick über den Tag – nur zum Ansehen; gestartet wird über den großen Knopf.
+  Widget _blockTile(AppColors c, int i, PlanBlock b, Map<String, TypeProgress> progress, Map<String, String> titles,
+      {required bool done, required bool current}) {
+    final (title, _, icon) = _blockText(b, progress, titles);
+    return Padding(
       key: ValueKey('panik-block-$i'),
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(done ? Icons.check_circle : icon, color: done ? c.good : c.accentOnSoft),
-        title: Text(title, style: TextStyle(decoration: done ? TextDecoration.lineThrough : null)),
-        subtitle: Text('${b.minutes} min${b.pauseAfter > 0 ? ' · danach ${b.pauseAfter} min Pause${b.pauseAfter >= 20 ? ' (bewegen!)' : ''}' : ''}\n$subtitle'),
-        isThreeLine: true,
-        onTap: () => _startBlock(b, plan, state, cards, progress, concepts),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(done ? Icons.check_circle : (current ? Icons.play_circle_fill : icon), size: 20, color: done ? c.good : (current ? c.accent : c.inkMuted)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: done ? c.inkMuted : c.ink,
+                fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+                decoration: done ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          Text('${b.minutes} min${b.pauseAfter > 0 ? ' + ${b.pauseAfter} Pause' : ''}', style: TextStyle(fontSize: 12, color: c.inkMuted)),
+        ],
       ),
     );
   }
@@ -507,6 +518,48 @@ class _PanikPlacementScreenState extends State<_PanikPlacementScreen> {
                 _index++;
               }),
             ),
+    );
+  }
+}
+
+/// Großer Knopf für den einen nächsten Schritt (Fach-Seite und Tagesplan).
+class PanikBigButton extends StatelessWidget {
+  const PanikBigButton({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.accentSolid,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+          child: Row(
+            children: [
+              Icon(icon, size: 40, color: c.accentInk),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.accentInk)),
+                    const SizedBox(height: 6),
+                    Text(subtitle, style: TextStyle(fontSize: 13.5, height: 1.4, color: c.accentInk.withValues(alpha: 0.85))),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 32, color: c.accentInk),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

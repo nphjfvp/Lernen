@@ -224,7 +224,7 @@ const appGuideChapters = <GuideChapter>[
             'Probeklausuren kurz vor der Klausur, letzter Tag leicht. Gerechnet wird auf Papier; danach deckst du die '
             'Lösung Schritt für Schritt auf und markierst „Stimmt“ oder „Hier falsch“ samt Ursache. Die Sicherheit je '
             'Typ zählt nur Aufgaben ab dem Tag nach der Einführung.',
-        where: 'Fach → Lernen → Panik-Modus',
+        where: 'Panik-Fach öffnen → „Panik-Modus starten“ → immer den großen „Jetzt“-Knopf',
       ),
       GuideItem(
         'Der Reihe nach',

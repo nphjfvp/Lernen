@@ -77,23 +77,25 @@ void main() {
     await tap('panik-setup-save');
 
     expect(find.text('Noch 14 Tage bis zur Klausur'), findsOneWidget);
+    // Erst der Eingangstest als einziger großer Knopf, der Tag nur als Überblick.
     expect(find.byKey(const ValueKey('panik-placement')), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-next')), findsNothing);
     expect(find.text('Neu: Ableiten'), findsOneWidget);
     expect(find.text('Gemischt, ohne Überschrift'), findsWidgets);
     expect(find.text('Formelabruf'), findsOneWidget);
     expect(find.byKey(const ValueKey('panik-progress-summary')), findsOneWidget);
     expect(find.textContaining('Skript'), findsNothing, reason: 'keine Lese-Funktion');
 
+    // Eingangstest überspringen → der nächste Block wird der große Knopf.
+    await tap('panik-placement-skip');
+    expect(find.byKey(const ValueKey('panik-placement')), findsNothing);
+    expect(find.text('Jetzt: Neu: Ableiten'), findsOneWidget);
+
     // Neuer Typ: Lernablauf startet mit dem (gefadeten) Lösungsbeispiel.
-    await tester.tap(find.text('Neu: Ableiten'));
-    await settle();
+    await tap('panik-next');
     expect(find.text('Beispiel – Rest selbst rechnen'), findsOneWidget);
     await tester.pageBack();
     await settle();
-
-    // Eingangstest überspringen blendet die Karte aus.
-    await tap('panik-placement-skip');
-    expect(find.byKey(const ValueKey('panik-placement')), findsNothing);
 
     // Beenden löscht nur den Panik-Stand.
     await tap('panik-end');

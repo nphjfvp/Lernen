@@ -249,6 +249,8 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
     final flashcards = context.watch<FlashcardRepository>().forModule(widget.moduleId);
     final units = context.watch<LectureUnitRepository>().forModule(widget.moduleId);
     final days = module.daysUntilExam;
+    // Panik-Fach: kein Material, keine Einheiten – nur ein großer Knopf statt Reiter.
+    final panik = PanikScreen.hasContent(flashcards);
 
     final content = SafeArea(
         child: Column(
@@ -317,6 +319,7 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
                 ],
               ),
             ),
+            if (!panik)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
               child: Container(
@@ -364,7 +367,32 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _reload,
-                child: ListView(
+                child: panik
+                    ? ListView(
+                        key: const ValueKey('module-list-panik'),
+                        padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
+                        children: [
+                          PanikBigButton(
+                            key: const ValueKey('module-panik'),
+                            icon: Icons.bolt,
+                            title: 'Panik-Modus starten',
+                            subtitle: 'Dein Plan für heute bis zur Klausur – rechnen statt lesen.',
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => PanikScreen(moduleId: module.id)),
+                              );
+                              if (mounted) await _reload();
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Dieses Fach ist nur für den Panik-Modus. Skript, Zusammenfassungen und „Der Reihe nach“ gibt es hier '
+                            'absichtlich nicht. Die Aufgaben laufen zusätzlich im Daily Quiz mit.',
+                            style: TextStyle(fontSize: 13, height: 1.45, color: c.inkMuted),
+                          ),
+                        ],
+                      )
+                    : ListView(
                   // Eigener Schlüssel je Reiter: Jeder beginnt oben.
                   key: ValueKey('module-list-${_tab.name}'),
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
@@ -387,21 +415,6 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
                               if (mounted) await _loadContinue();
                             },
                     ),
-                    if (PanikScreen.hasContent(flashcards)) ...[
-                      const SizedBox(height: 12),
-                      _SoftRow(
-                        key: const ValueKey('module-panik'),
-                        icon: Icons.bolt_outlined,
-                        title: 'Panik-Modus',
-                        subtitle: 'Tagesplan bis zur Klausur: rechnen statt lesen, gemischt wiederholen',
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => PanikScreen(moduleId: module.id)),
-                          );
-                          if (mounted) await _reload();
-                        },
-                      ),
-                    ],
                     const SizedBox(height: 12),
                     _SoftRow(
                       icon: Icons.assignment_outlined,

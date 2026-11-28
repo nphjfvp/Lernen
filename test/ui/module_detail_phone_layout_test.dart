@@ -7,6 +7,7 @@ import 'package:lernen/models/flashcard.dart';
 import 'package:lernen/models/lecture_unit.dart';
 import 'package:lernen/models/material_item.dart';
 import 'package:lernen/models/module.dart';
+import 'package:lernen/models/panik_content.dart';
 import 'package:lernen/repositories/card_flag_repository.dart';
 import 'package:lernen/repositories/concept_repository.dart';
 import 'package:lernen/repositories/flashcard_repository.dart';
@@ -16,12 +17,15 @@ import 'package:lernen/repositories/material_repository.dart';
 import 'package:lernen/repositories/module_repository.dart';
 import 'package:lernen/repositories/settings_repository.dart';
 import 'package:lernen/repositories/summary_repository.dart';
+import 'package:lernen/services/panik_import.dart';
 import 'package:lernen/theme/app_theme.dart';
 import 'package:lernen/ui/modules/module_detail_screen.dart';
 import 'package:lernen/ui/practice/study_sequence_screen.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
+
+import '../services/panik_import_test.dart' as panik;
 
 class _FakePathProviderPlatform extends PathProviderPlatform with MockPlatformInterfaceMixin {
   _FakePathProviderPlatform(this.path);
@@ -174,5 +178,44 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(StudySequenceScreen), findsOneWidget);
+  });
+
+  testWidgets('Panik-Fach am Handy: keine Reiter, nur ein großer Knopf', (tester) async {
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final imported = PanikImport.build(PanikContent.parse(panik.sample()));
+    final modules = ModuleRepository();
+    final cards = FlashcardRepository();
+    await tester.runAsync(() async {
+      await modules.save(imported.module);
+      await cards.saveAll(imported.flashcards);
+    });
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: modules),
+          ChangeNotifierProvider.value(value: cards),
+          ChangeNotifierProvider(create: (_) => MaterialRepository()),
+          ChangeNotifierProvider(create: (_) => SettingsRepository()),
+          ChangeNotifierProvider(create: (_) => LectureUnitRepository()),
+          ChangeNotifierProvider(create: (_) => SummaryRepository()),
+          ChangeNotifierProvider(create: (_) => ConceptRepository()),
+          ChangeNotifierProvider(create: (_) => CardFlagRepository()),
+          ChangeNotifierProvider(create: (_) => LabExperimentRepository()),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: ModuleDetailScreen(moduleId: imported.module.id)),
+      ),
+    );
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('module-panik')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('Panik-Modus starten'), findsOneWidget);
+    expect(find.byKey(const ValueKey('module-tabs')), findsNothing);
+    expect(find.byKey(const ValueKey('module-practice')), findsNothing, reason: 'kein „Der Reihe nach“');
+    expect(tester.getSize(find.byKey(const ValueKey('module-panik'))).height, greaterThan(80), reason: 'groß zum Draufdrücken');
+    await tester.pumpAndSettle();
   });
 }

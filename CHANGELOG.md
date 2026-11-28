@@ -4,6 +4,15 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8a. Panik-Modus: ein großer Knopf statt vieler Optionen
+
+- **Panik-Fach**: keine Reiter „Lernen/Verstehen/Material“ mehr (dort war
+  nichts drin), sondern nur ein großer Knopf **„Panik-Modus starten“**.
+- **Im Panik-Modus** steht oben immer genau **ein** großer Knopf für den
+  nächsten Schritt („Jetzt: Eingangstest“, dann „Jetzt: Neu: …“, „Jetzt:
+  Gemischt …“ usw.). Die Blöcke darunter sind nur noch ein Überblick mit
+  Haken; sind alle erledigt, steht da „Für heute fertig“.
+
 ### 7z. Panik-Modus komplett: Tagesplan, Beispiele mit Fading, Probeklausuren, Fortschritt
 
 - **Fach → Lernen → Panik-Modus** (bei Fächern mit Panik-Inhalten):
