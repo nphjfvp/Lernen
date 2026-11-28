@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../models/concept.dart';
 import '../models/flashcard.dart';
 import '../models/panik_content.dart';
 import '../repositories/review_log_repository.dart';
@@ -279,6 +280,29 @@ class PanikPlanner {
         yield t;
       }
     }
+  }
+
+  /// Typen des Panik-Fachs aus seinen Karten (Pflichtkern, Gewicht, Gebiet)
+  /// und Konzepten (Titel, Voraussetzungen). Reihenfolge wie die Konzepte.
+  static List<PlanType> typesFrom(List<Flashcard> cards, List<Concept> concepts) {
+    final infoByConcept = <String, PanikCardInfo>{};
+    for (final c in cards) {
+      final info = PanikCardInfo.of(c);
+      if (info != null && c.conceptId != null) infoByConcept.putIfAbsent(c.conceptId!, () => info);
+    }
+    final typeOfConcept = {for (final e in infoByConcept.entries) e.key: e.value.typeId};
+    return [
+      for (final concept in concepts)
+        if (infoByConcept[concept.id] case final info?)
+          PlanType(
+            id: info.typeId,
+            title: concept.title,
+            core: info.core,
+            weight: info.weight,
+            area: info.area,
+            prerequisites: [for (final p in concept.prerequisiteIds) ?typeOfConcept[p]],
+          ),
+    ];
   }
 
   /// Fortschritt je Typ aus dem Antwort-Protokoll und den Panik-Karten.

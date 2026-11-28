@@ -1910,3 +1910,25 @@ Dritte Runde (gründliche Code-Analyse, siehe `CODE_ANALYSE.md`):
     `AnswerSignals.errorCause` (`ErrorCause`: procedure, calculation, sign, formula, missingStep, other) +
     `errorStep` (1-basiert); „nicht weiter“ → dontKnow. `ReviewLogEntry` speichert `errorCause`/`errorStep`
     (Fehlerprotokoll, nur Gerät). Beispiele laufen bis B5 ebenfalls als Papier-Aufgabe. Tests: panik_paper_view_test.
+141. Panik-Modus B5–B8. `PanikPaperView` erweitert: `given` (sichtbare Schritte; `defaultGiven`: Beispiel ganz bzw.
+    n − fade), Prinzip-Frage je sichtbarem Schritt eines gefadeten Beispiels (3 Etiketten derselben Aufgabe,
+    `panik-principle-<i>-…`), `procedures` („Welches Verfahren?“, Konzepte des Fachs, richtig = `card.conceptId`;
+    falsch → `ErrorCause.procedure`, errorStep 0); QuestionAnswerView liefert die Verfahren aus
+    `ConceptRepository.forModule` (gilt damit auch im Daily Quiz). `lib/services/panik_planner.dart`
+    (`PanikPlanner.plan` rein, jeden Tag neu: neuer Stoff solange `daysLeft > ceil(total/2)`, Kapazität
+    `floor(h·60·0,5/50)` Typen/Tag, Kern zuerst, Priorität Gewicht × (1+Folgetypen), Voraussetzungen vorgezogen;
+    Überlauf → `dropped` (Ausbau zuerst); Wiederholung `reviewGaps` 2/5/10 ab letzter Übung, Schlussfenster
+    d ≤ 4−i%3, Fehler nach 2 Tagen; Probeklausur bei d ≤ 5 bzw. ≤ 2; letzter Tag ≤ 120 min; Blöcke 50 min, Pause
+    10/20; `typesFrom`, `progressFrom` (aus ReviewLog: Einführung, reviewDays, lastErrorOn, mastered = Aufgabe
+    richtig + sure, `delayed` ab Tag 1 → `confidence` der letzten 5), `mixedSet` (fällige Typen, ≥1 Erkennen,
+    ab Tag 7 ≤ ⅓ aus Typen < 7 Tage, keine gleichen Typen nebeneinander, ohne Reserve/Beispiel). UI in `lib/ui/panik/`:
+    `PanikScreen` (Einrichtung `_PanikSetup` → Module.examDate + `PanikState`; Tagesplan vom Morgen: heute eingeführte
+    Typen als erledigte Blöcke; Blöcke → `PanikLearnScreen` / `PracticeScreen.cards` (gemischt, Formeln) /
+    `PanikMockScreen`; Eingangstest `_PanikPlacementScreen` misst ohne FSRS; Fortschritt; Klausurtag; beenden),
+    `PanikLearnScreen` + `PanikLearnFlow` (Stufen example → faded → partial (1 Schritt) → free; Fehler bei free →
+    partial; fertig bei free richtig + leicht oder 5 Aufgaben; Beispiele nicht verbucht), `PanikMockScreen` (`pick`:
+    Reserve je Typ, ungesehen zuerst, Kern/Gewicht; Zeit 12 min/Aufgabe (30–120); schreiben → abgeben → abgleichen,
+    `recordReview(showLevelFeedback: false)`; Ergebnis in `PanikState.mocks`). `lib/models/panik_state.dart`
+    (Store settings `panik_<Fach>`, nur Gerät; in `ModuleRepository.deleteCascade` mitgelöscht). Einstieg
+    `module-panik` in ModuleDetailScreen, Einführung „Panik-Modus“. Tests: panik_planner_test (Simulation 14/21/42 Tage,
+    verpasste Tage), panik_flow_test, panik_paper_view_test (erweitert), panik_screen_test.

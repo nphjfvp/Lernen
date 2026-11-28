@@ -50,6 +50,7 @@ import '../lab/lab_experiments_section.dart';
 import '../lecture/lecture_walk_screen.dart';
 import '../practice/placement_screen.dart';
 import '../study/think_aloud_screen.dart';
+import '../panik/panik_screen.dart';
 import '../practice/practice_screen.dart';
 import '../practice/study_sequence_screen.dart';
 import '../prepare/prepare_screen.dart';
@@ -386,6 +387,21 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
                               if (mounted) await _loadContinue();
                             },
                     ),
+                    if (PanikScreen.hasContent(flashcards)) ...[
+                      const SizedBox(height: 12),
+                      _SoftRow(
+                        key: const ValueKey('module-panik'),
+                        icon: Icons.bolt_outlined,
+                        title: 'Panik-Modus',
+                        subtitle: 'Tagesplan bis zur Klausur: rechnen statt lesen, gemischt wiederholen',
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => PanikScreen(moduleId: module.id)),
+                          );
+                          if (mounted) await _reload();
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     _SoftRow(
                       icon: Icons.assignment_outlined,

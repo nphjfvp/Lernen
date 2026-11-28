@@ -217,6 +217,16 @@ const appGuideChapters = <GuideChapter>[
         where: 'Fach → Lernen → Üben · Probeklausur',
       ),
       GuideItem(
+        'Panik-Modus',
+        'Für ein Fach mit Panik-Inhalten (kommen per Claude-Postfach): Klausurdatum und Lernstunden eingeben, die App '
+            'plant jeden Tag neu – neue Aufgabentypen mit Beispiel → Fading → selbst rechnen, danach gemischt ohne '
+            'Überschrift (erst das Verfahren wählen), Wiederholung nach 2, 5 und 10 Tagen, Formelabruf am Abend, zwei '
+            'Probeklausuren kurz vor der Klausur, letzter Tag leicht. Gerechnet wird auf Papier; danach deckst du die '
+            'Lösung Schritt für Schritt auf und markierst „Stimmt“ oder „Hier falsch“ samt Ursache. Die Sicherheit je '
+            'Typ zählt nur Aufgaben ab dem Tag nach der Einführung.',
+        where: 'Fach → Lernen → Panik-Modus',
+      ),
+      GuideItem(
         'Der Reihe nach',
         'Aufgaben einer Einheit oder einer PDF von vorne nach hinten lösen – für Stoff, der aufeinander aufbaut. '
             'Der Stand bleibt gespeichert: Was du nicht geschafft hast, kommt in der nächsten Runde wieder, Gelöstes '

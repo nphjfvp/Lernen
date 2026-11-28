@@ -68,6 +68,13 @@ Architektur. Kurzüberblick: [README](../README.md); Änderungen der Reihe nach:
   Inhalte; das Fach lässt sich wie jedes andere löschen. Rechenaufgaben daraus löst man auf Papier und gleicht
   sie Schritt für Schritt ab (`lib/ui/panik/panik_paper_view.dart`: „Stimmt“/„Hier falsch“, beim ersten Fehler die
   Ursache – landet im Antwort-Protokoll).
+- **Panik-Modus** (`lib/ui/panik/panik_screen.dart`, Plan `lib/services/panik_planner.dart`; Fach → Lernen →
+  Panik-Modus): Klausurdatum, Lernstunden, Laplace-Tabelle erlaubt; Tagesplan jeden Tag neu aus dem Stand (neue Typen
+  in der ersten Hälfte, Pflichtkern zuerst; gemischte Sätze ohne Überschrift mit „Welches Verfahren?“; Wiederholung
+  nach 2/5/10 Tagen und in den letzten 2–4 Tagen; Formelabruf; Blöcke à 50 min mit Pausen; gestrichene Typen offen).
+  Neuer Typ: Beispiel → Fading mit Prinzip-Frage → erster Schritt vorgegeben → frei (adaptiv, ohne Beispiele, sobald
+  der Typ sitzt). Eingangstest, zwei Probeklausuren mit Reserveaufgaben (rechnen → abgeben → abgleichen → Note),
+  Sicherheit je Typ nur aus verzögerten Abfragen, Klausurtag-Hinweise. Keine Funktion zum Skript-Lesen.
 - **Fragen aus PDF importieren** (`lib/ui/import/pdf_question_import_screen.dart`,
   im Fach als eigener Eintrag und im ⋮-Menü jeder PDF unter
   "Materialien") – die KI liest **beliebig viele PDFs auf einmal** (aus dem

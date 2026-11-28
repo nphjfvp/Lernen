@@ -4,6 +4,36 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 7z. Panik-Modus komplett: Tagesplan, Beispiele mit Fading, Probeklausuren, Fortschritt
+
+- **Fach → Lernen → Panik-Modus** (bei Fächern mit Panik-Inhalten):
+  Klausurdatum, Lernstunden pro Tag und ob die Laplace-Tabelle erlaubt ist
+  eingeben – die App plant **jeden Tag neu** aus deinem Stand. Verpasste
+  Tage verteilen sich auf die restlichen, statt sich aufzustauen.
+- **Tagesplan**: neue Aufgabentypen nur in der ersten Hälfte (Pflichtkern
+  zuerst, Grundlagen vor Aufbauendem), sonst gemischte Sätze ohne
+  Überschrift, Wiederholung je Typ nach 2, 5 und 10 Tagen und in den letzten
+  2–4 Tagen, Fehler-Typen nach 2 Tagen, Formelabruf am Abend. Blöcke à 50
+  Minuten mit Pausen, nach zwei Blöcken eine lange (bewegen!). Was die Zeit
+  nicht hergibt, steht offen als „gestrichen“ da.
+- **Neuer Typ**: vollständiges Lösungsbeispiel → Beispiel mit verdeckten
+  letzten Schritten (bei den sichtbaren kurz „Welches Prinzip?“) → Aufgabe
+  mit vorgegebenem erstem Schritt → Aufgabe ohne Hilfe. Klappt etwas nicht,
+  geht es eine Stufe zurück. Sitzt ein Typ („Ging leicht“), gibt es keine
+  Beispiele mehr.
+- **Gemischt**: vor jeder Rechenaufgabe „Welches Verfahren?“ – falsch erkannt
+  zählt als Fehler. Gilt auch im Daily Quiz.
+- **Eingangstest** (optional): eine Aufgabe je Pflichtkern-Typ; was sitzt,
+  überspringt die Beispiele.
+- **Probeklausuren** 5 und 2 Tage vorher: erst alle Aufgaben unter Zeitdruck
+  auf Papier, dann abgleichen, Note und schwache Typen. Aufgaben aus einer
+  Reserve, die vorher nie drankam.
+- **Fortschritt**: Sicherheit je Typ nur aus Aufgaben ab dem Tag nach der
+  Einführung, Pflichtkern/Ausbau in Prozent, „im Plan“ oder Rückstand.
+- **Klausurtag**: kurze Hinweise gegen Prüfungsangst, kein neuer Stoff.
+- „Panik-Modus beenden“ löscht nur Plan und Einstellungen; das Fach löschst
+  du wie jedes andere.
+
 ### 7y. Panik-Modus, Baustein 2: Rechenaufgaben auf Papier abgleichen
 
 - Rechenaufgaben aus Panik-Inhalten rechnest du **auf Papier**. Danach deckst

@@ -1,0 +1,156 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lernen/models/panik_content.dart';
+import 'package:lernen/models/panik_state.dart';
+import 'package:lernen/repositories/concept_repository.dart';
+import 'package:lernen/repositories/flashcard_repository.dart';
+import 'package:lernen/repositories/module_repository.dart';
+import 'package:lernen/repositories/settings_repository.dart';
+import 'package:lernen/services/database_service.dart';
+import 'package:lernen/services/module_export_service.dart';
+import 'package:lernen/services/panik_import.dart';
+import 'package:lernen/theme/app_colors.dart';
+import 'package:lernen/ui/panik/panik_mock_screen.dart';
+import 'package:lernen/ui/panik/panik_screen.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:provider/provider.dart';
+
+import '../services/panik_import_test.dart' as content;
+
+class _FakePathProviderPlatform extends PathProviderPlatform with MockPlatformInterfaceMixin {
+  _FakePathProviderPlatform(this.path);
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
+
+void main() {
+  testWidgets('Panik-Modus: einrichten, Tagesplan, neuer Typ, beenden', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('lernen_panik_test_');
+    PathProviderPlatform.instance = _FakePathProviderPlatform(dir.path);
+
+    final imported = PanikImport.build(PanikContent.parse(content.sample()));
+    final now = DateTime.now();
+    final modules = ModuleRepository();
+    await tester.runAsync(() async {
+      final db = await DatabaseService.instance.database;
+      await db.transaction((txn) => ModuleExportService.saveImported(txn, imported));
+      await modules.save(imported.module.copyWith(examDate: DateTime(now.year, now.month, now.day + 14)));
+    });
+
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: modules),
+        ChangeNotifierProvider(create: (_) => FlashcardRepository()),
+        ChangeNotifierProvider(create: (_) => ConceptRepository()),
+        ChangeNotifierProvider(create: (_) => SettingsRepository()),
+      ],
+      child: MaterialApp(
+        theme: ThemeData(extensions: const [AppColors.light]),
+        home: PanikScreen(moduleId: imported.module.id),
+      ),
+    ));
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await settle();
+    }
+
+    await settle();
+    // Einrichtung: Klausurdatum vom Fach übernommen.
+    expect(find.byKey(const ValueKey('panik-setup-save')), findsOneWidget);
+    expect(find.textContaining('Klausur am'), findsOneWidget);
+    await tap('panik-setup-save');
+
+    expect(find.text('Noch 14 Tage bis zur Klausur'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-placement')), findsOneWidget);
+    expect(find.text('Neu: Ableiten'), findsOneWidget);
+    expect(find.text('Gemischt, ohne Überschrift'), findsWidgets);
+    expect(find.text('Formelabruf'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-progress-summary')), findsOneWidget);
+    expect(find.textContaining('Skript'), findsNothing, reason: 'keine Lese-Funktion');
+
+    // Neuer Typ: Lernablauf startet mit dem (gefadeten) Lösungsbeispiel.
+    await tester.tap(find.text('Neu: Ableiten'));
+    await settle();
+    expect(find.text('Beispiel – Rest selbst rechnen'), findsOneWidget);
+    await tester.pageBack();
+    await settle();
+
+    // Eingangstest überspringen blendet die Karte aus.
+    await tap('panik-placement-skip');
+    expect(find.byKey(const ValueKey('panik-placement')), findsNothing);
+
+    // Beenden löscht nur den Panik-Stand.
+    await tap('panik-end');
+    await tester.tap(find.text('Beenden'));
+    await settle();
+    final state = await tester.runAsync(() => PanikState.load(imported.module.id));
+    expect(state, isNull);
+  });
+
+  testWidgets('Probeklausur: rechnen, abgeben, abgleichen, Note und gespeichert', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('lernen_panik_mock_test_');
+    PathProviderPlatform.instance = _FakePathProviderPlatform(dir.path);
+    final imported = PanikImport.build(PanikContent.parse(content.sample()));
+    final flashcards = FlashcardRepository();
+    await tester.runAsync(() => flashcards.saveAll(imported.flashcards));
+    final state = PanikState(moduleId: imported.module.id, start: DateTime.now());
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flashcards),
+        ChangeNotifierProvider(create: (_) => SettingsRepository()),
+      ],
+      child: MaterialApp(
+        theme: ThemeData(extensions: const [AppColors.light]),
+        home: PanikMockScreen(state: state, cards: imported.flashcards, typeTitles: const {'B': 'Integrieren'}),
+      ),
+    ));
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await settle();
+    }
+
+    expect(find.textContaining('1 Aufgaben, Zeitlimit 30 Minuten'), findsOneWidget);
+    await tap('panik-mock-start');
+    expect(find.byKey(const ValueKey('panik-mock-clock')), findsOneWidget);
+    expect(find.textContaining('Aufgabe 1:'), findsOneWidget);
+    await tap('panik-mock-hand-in');
+    await tap('panik-reveal');
+    await tap('panik-wrong');
+    await tap('panik-cause-calculation');
+    await tap('panik-done');
+    for (var i = 0; i < 4; i++) {
+      await settle();
+    }
+    expect(find.textContaining('0 von 1 richtig'), findsOneWidget);
+    expect(find.text('• Integrieren'), findsOneWidget);
+    final saved = await tester.runAsync(() => PanikState.load(imported.module.id));
+    expect(saved!.mocks.single.total, 1);
+  });
+}

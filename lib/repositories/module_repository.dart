@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sembast/sembast.dart';
 
 import '../models/module.dart';
+import '../models/panik_state.dart';
 import '../services/database_service.dart';
 import '../services/material_file_store.dart';
 import 'mock_exam_repository.dart';
@@ -76,6 +77,7 @@ class ModuleRepository extends ChangeNotifier {
     await DatabaseService.labPhotos.delete(client, finder: byModule);
     await DatabaseService.reviewLog.delete(client, finder: byModule);
     await MockExamRepository.removeModuleIn(client, moduleId);
+    await PanikState.delete(moduleId, client: client);
     return pdfPaths;
   }
 }
