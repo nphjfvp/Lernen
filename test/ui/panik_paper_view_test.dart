@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lernen/models/concept.dart';
 import 'package:lernen/models/flashcard.dart';
+import 'package:lernen/repositories/concept_repository.dart';
+import 'package:provider/provider.dart';
 import 'package:lernen/repositories/review_log_repository.dart';
 import 'package:lernen/services/answer_signals.dart';
 import 'package:lernen/services/fsrs_service.dart';
@@ -8,9 +11,10 @@ import 'package:lernen/theme/app_theme.dart';
 import 'package:lernen/ui/daily/question_answer_view.dart';
 
 /// Rechenweg-Karte wie aus PanikImport (Angaben in taskData['panik']).
-Flashcard _card({bool verified = true}) => Flashcard(
+Flashcard _card({bool verified = true, String kind = 'task', int fade = 0}) => Flashcard(
       id: 'p1',
       moduleId: 'm1',
+      conceptId: 'c-trenn',
       front: r'Lösen Sie $y′=x^2y$.',
       back: 'Lösungsweg',
       createdAt: DateTime(2026, 11, 28),
@@ -19,7 +23,8 @@ Flashcard _card({bool verified = true}) => Flashcard(
         'panik': {
           'item': 'dgl-t-1',
           'type': 'DGL-TRENN',
-          'kind': 'task',
+          'kind': kind,
+          if (fade > 0) 'fade': fade,
           'core': true,
           'weight': 'H',
           'verified': verified,
@@ -36,13 +41,13 @@ Flashcard _card({bool verified = true}) => Flashcard(
 void main() {
   late List<({Grade? grade, bool? correct, AnswerSignals? signals})> results;
 
-  Future<void> pump(WidgetTester tester, {bool verified = true}) async {
+  Future<void> pump(WidgetTester tester, {bool verified = true, String kind = 'task', int fade = 0, ConceptRepository? concepts}) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     results = [];
-    final card = _card(verified: verified);
-    await tester.pumpWidget(MaterialApp(
+    final card = _card(verified: verified, kind: kind, fade: fade);
+    final app = (MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
         body: Column(children: [
@@ -58,6 +63,7 @@ void main() {
         ]),
       ),
     ));
+    await tester.pumpWidget(concepts == null ? app : ChangeNotifierProvider<ConceptRepository>.value(value: concepts, child: app));
     await tester.pump();
   }
 
@@ -121,6 +127,66 @@ void main() {
     expect(find.text('Lösung ungeprüft'), findsOneWidget);
   });
 
+  testWidgets('Lösungsbeispiel: alles sichtbar, „Verstanden“ zählt als richtig', (tester) async {
+    await pump(tester, kind: 'example');
+    expect(find.text('Lösungsbeispiel'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-step-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-reveal')), findsNothing);
+    await tap(tester, 'panik-understood');
+    expect(results.single.correct, isTrue);
+  });
+
+  testWidgets('Fading: sichtbare Schritte mit Prinzip-Frage, letzter Schritt selbst rechnen', (tester) async {
+    await pump(tester, kind: 'example', fade: 1);
+    expect(find.text('Beispiel – Rest selbst rechnen'), findsOneWidget);
+    expect(find.textContaining('Welches Prinzip'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-reveal')), findsNothing, reason: 'erst die Prinzip-Fragen');
+    await tap(tester, 'panik-principle-0-right');
+    await tap(tester, 'panik-principle-1-Variablen trennen');
+    expect(find.text('(du hattest: Variablen trennen)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-step-2')), findsNothing);
+    await tap(tester, 'panik-reveal');
+    expect(find.byKey(const ValueKey('panik-step-2')), findsOneWidget);
+    await tap(tester, 'panik-ok');
+    await tap(tester, 'panik-easy');
+    expect(results.single.correct, isTrue);
+  });
+
+  testWidgets('Verfahren wählen: falsch erkannt zählt als Fehler „Verfahren falsch gewählt“', (tester) async {
+    final repo = _Concepts([
+      Concept(id: 'c-trenn', moduleId: 'm1', title: 'Trennung der Variablen', explanation: '', sourceMaterialIds: const [], createdAt: DateTime(2026)),
+      Concept(id: 'c-vdk', moduleId: 'm1', title: 'Variation der Konstanten', explanation: '', sourceMaterialIds: const [], createdAt: DateTime(2026)),
+    ]);
+    await pump(tester, concepts: repo);
+    expect(find.textContaining('Welches Verfahren'), findsOneWidget);
+    expect(find.byKey(const ValueKey('panik-reveal')), findsNothing);
+    await tap(tester, 'panik-proc-c-vdk');
+    expect(find.text('Richtig wäre: Trennung der Variablen'), findsOneWidget);
+    await tap(tester, 'panik-reveal');
+    for (var i = 0; i < 3; i++) {
+      await tap(tester, 'panik-ok');
+    }
+    await tap(tester, 'panik-done');
+    expect(results.single.correct, isFalse);
+    expect(results.single.signals!.errorCause, ErrorCause.procedure);
+  });
+
+  testWidgets('Verfahren richtig erkannt → normal weiter', (tester) async {
+    final repo = _Concepts([
+      Concept(id: 'c-trenn', moduleId: 'm1', title: 'Trennung der Variablen', explanation: '', sourceMaterialIds: const [], createdAt: DateTime(2026)),
+      Concept(id: 'c-vdk', moduleId: 'm1', title: 'Variation der Konstanten', explanation: '', sourceMaterialIds: const [], createdAt: DateTime(2026)),
+    ]);
+    await pump(tester, concepts: repo);
+    await tap(tester, 'panik-proc-c-trenn');
+    expect(find.text('Richtig erkannt: Trennung der Variablen'), findsOneWidget);
+    await tap(tester, 'panik-reveal');
+    for (var i = 0; i < 3; i++) {
+      await tap(tester, 'panik-ok');
+    }
+    await tap(tester, 'panik-easy');
+    expect(results.single.correct, isTrue);
+  });
+
   test('Fehlerursache und Schritt landen im Antwort-Protokoll', () {
     final entry = ReviewLogEntry.of(
       _card(),
@@ -132,4 +198,12 @@ void main() {
     expect((back.errorCause, back.errorStep), (ErrorCause.formula, 3));
     expect(ReviewLogEntry.fromMap(ReviewLogEntry.of(_card(), grade: Grade.good).toMap()).errorCause, isNull);
   });
+}
+
+/// Konzepte ohne Datenbank (nur forModule wird gelesen).
+class _Concepts extends ConceptRepository {
+  _Concepts(this.list);
+  final List<Concept> list;
+  @override
+  List<Concept> forModule(String moduleId) => list;
 }

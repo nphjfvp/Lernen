@@ -22,6 +22,7 @@ import '../../services/answer_checker.dart';
 import '../../services/answer_signals.dart';
 import '../../services/fsrs_service.dart';
 import '../../services/html_question_contract.dart';
+import '../../repositories/concept_repository.dart';
 import '../../services/panik_import.dart';
 import '../panik/panik_paper_view.dart';
 import '../../services/weakness_service.dart';
@@ -287,6 +288,19 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
   /// Nachricht einer html-Seite) dieselbe Karte zweimal bewerten und die
   /// folgende Karte überspringen.
   bool _submitted = false;
+
+  /// „Welches Verfahren?“: das Konzept (= Aufgabentyp) der Karte und bis zu
+  /// drei andere des Fachs. Ohne geladene Konzepte keine Abfrage.
+  List<PanikProcedure> _panikProcedures() {
+    final right = widget.card.conceptId;
+    final concepts = context.read<ConceptRepository?>()?.forModule(widget.card.moduleId) ?? const [];
+    final match = concepts.where((c) => c.id == right).firstOrNull;
+    if (match == null) return const [];
+    final others = concepts.where((c) => c.id != right).toList()..shuffle(Random(widget.card.id.hashCode));
+    return [
+      for (final c in [match, ...others.take(3)]..shuffle(Random(widget.card.id.hashCode + 1))) (id: c.id, title: c.title),
+    ];
+  }
 
   void _submit({Grade? selfGrade, bool? isCorrect}) {
     if (_submitted) return;
@@ -1255,6 +1269,7 @@ class _QuestionAnswerViewState extends State<QuestionAnswerView> {
       return PanikPaperView(
         card: widget.card,
         info: panik,
+        procedures: _panikProcedures(),
         isNew: widget.isNew,
         onSkip: widget.onSkip,
         onComplete: ({required bool isCorrect, required AnswerSignals signals}) {
