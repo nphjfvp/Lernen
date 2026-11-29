@@ -9,6 +9,7 @@ import 'package:lernen/services/answer_signals.dart';
 import 'package:lernen/services/fsrs_service.dart';
 import 'package:lernen/theme/app_theme.dart';
 import 'package:lernen/ui/daily/question_answer_view.dart';
+import 'package:lernen/ui/tasks/paper_check_screen.dart';
 
 /// Rechenweg-Karte wie aus PanikImport (Angaben in taskData['panik']).
 Flashcard _card({bool verified = true, String kind = 'task', int fade = 0}) => Flashcard(
@@ -97,6 +98,43 @@ void main() {
     expect(results.single.correct, isTrue);
     expect(results.single.signals!.confidence, AnswerConfidence.sure);
     expect(AnswerSignals.gradeFor(isCorrect: true, signals: results.single.signals!), Grade.good);
+  });
+
+  testWidgets('anders gerechnet: richtiges Endergebnis eingeben zählt wie alles aufgedeckt', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byKey(const ValueKey('panik-result')), 'y = C*e^(x^3/3)');
+    await tap(tester, 'panik-result-check');
+    expect(find.byKey(const ValueKey('panik-photo')), findsNothing);
+    await tap(tester, 'panik-easy');
+    expect(results.single.correct, isTrue);
+    expect(results.single.signals!.confidence, AnswerConfidence.sure);
+  });
+
+  testWidgets('anders gerechnet, Ergebnis weicht ab: Foto prüfen lassen, KI-Bewertung zählt', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byKey(const ValueKey('panik-result')), 'C*e^x');
+    await tap(tester, 'panik-result-check');
+    expect(results, isEmpty);
+    await tap(tester, 'panik-photo');
+    await tester.pumpAndSettle();
+    expect(find.byType(PaperCheckScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop(const PaperCheckOutcome(grade: Grade.again));
+    await tester.pumpAndSettle();
+    expect(results.single.correct, isFalse);
+  });
+
+  testWidgets('Foto zeigt Fehler ab Schritt 2: Ursache wählen wie beim Aufdecken', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byKey(const ValueKey('panik-result')), 'C*e^x');
+    await tap(tester, 'panik-result-check');
+    await tap(tester, 'panik-photo');
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop(const PaperCheckOutcome(continueAtStep: 1));
+    await tester.pumpAndSettle();
+    await tap(tester, 'panik-cause-${ErrorCause.values.first.name}');
+    await tap(tester, 'panik-done');
+    expect(results.single.correct, isFalse);
+    expect(results.single.signals!.errorStep, 2);
   });
 
   testWidgets('erster Fehler: Ursache wählen, Rest sichtbar, falsch mit Ursache und Schritt', (tester) async {

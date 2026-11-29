@@ -4,6 +4,18 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8b. Panik-Modus: anders gerechnet? Nur das Ergebnis eingeben
+
+- Bei Rechenaufgaben (auch im **Eingangstest**) muss man nicht mehr Schritt
+  für Schritt mit der Musterlösung vergleichen, wenn man einen anderen Weg
+  gerechnet hat: **„Gib nur dein Ergebnis ein“**. Stimmt es, gilt die Aufgabe
+  als gelöst (danach „Ging leicht“/„mühsam“ wie gewohnt).
+- Stimmt es nicht – oder kann die App es nicht selbst nachrechnen –, gibt es
+  **„Foto meiner Rechnung prüfen lassen“**: die KI liest deinen eigenen
+  Rechenweg, zeigt den Fehler, und ihre Bewertung zählt. Ein Fehler ab
+  Schritt N führt zur Frage nach der Ursache wie beim Aufdecken.
+- Das Aufdecken Schritt für Schritt bleibt wie bisher.
+
 ### 8a. Panik-Modus: ein großer Knopf statt vieler Optionen
 
 - **Panik-Fach**: keine Reiter „Lernen/Verstehen/Material“ mehr (dort war

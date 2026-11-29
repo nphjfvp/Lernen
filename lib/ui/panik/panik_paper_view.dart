@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../models/flashcard.dart';
 import '../../models/panik_content.dart';
+import '../../models/step_task.dart';
 import '../../services/answer_signals.dart';
+import '../../services/fsrs_service.dart';
 import '../../services/panik_import.dart';
+import '../../services/step_checker.dart';
 import '../../theme/app_colors.dart';
+import '../tasks/math_input_field.dart';
+import '../tasks/paper_check_screen.dart';
 import '../widgets/math_text.dart';
 
 /// Ein wählbares Verfahren (Typ) für „Welches Verfahren?“.
@@ -26,6 +31,11 @@ typedef PanikProcedure = ({String id, String title});
 ///   Beispiels fragt die App kurz „Welches Prinzip?“ (3 Etiketten zur Wahl).
 /// - [procedures]: vor dem Rechnen „Welches Verfahren?“ wählen (gemischtes
 ///   Üben). Falsch gewählt zählt als Fehler „Verfahren falsch gewählt“.
+///
+/// Anderer Rechenweg als die Musterlösung: statt Schritt für Schritt nur das
+/// Endergebnis eingeben. Stimmt es, gilt die Aufgabe als gelöst; sonst (oder
+/// wenn die App es nicht selbst nachrechnen kann) prüft die KI ein Foto der
+/// eigenen Rechnung ([PaperCheckScreen]).
 ///
 /// Ergebnis über [onComplete]: alles gestimmt → richtig („Ging leicht“ =
 /// Sicherheit „sicher“ = Wechselkriterium); Fehler → falsch mit Ursache und
@@ -82,6 +92,20 @@ class _PanikPaperViewState extends State<PanikPaperView> {
   bool _stuck = false;
   bool _sent = false;
 
+  /// „Nur Ergebnis eingeben“: Eingabe und Urteil der App.
+  final _result = TextEditingController();
+  FieldVerdict? _resultVerdict;
+  late final _resultField = StepField(label: 'Ergebnis', answer: _rhs(widget.info.answer));
+
+  /// `y = 2x` und `2x` meinen dasselbe Ergebnis – verglichen wird die rechte Seite.
+  static String _rhs(String s) => s.substring(s.lastIndexOf('=') + 1);
+
+  @override
+  void dispose() {
+    _result.dispose();
+    super.dispose();
+  }
+
   /// Verfahrenswahl: gewählte ID (null = noch nicht gewählt).
   String? _chosenProcedure;
 
@@ -123,6 +147,46 @@ class _PanikPaperViewState extends State<PanikPaperView> {
         _shown = _total;
         _phase = _Phase.finished;
       });
+
+  void _checkResult() {
+    final verdict = StepChecker.check(_resultField, _rhs(_result.text));
+    setState(() {
+      _resultVerdict = verdict;
+      if (verdict.isCorrect) {
+        _shown = _total;
+        _phase = _Phase.finished;
+      }
+    });
+  }
+
+  /// Foto der eigenen Rechnung von der KI prüfen lassen (anderer Rechenweg).
+  Future<void> _photoCheck() async {
+    final task = StepTask(steps: [for (final s in widget.info.steps) TaskStep(title: s.label, result: s.result)]);
+    final outcome = await Navigator.of(context).push<PaperCheckOutcome>(
+      MaterialPageRoute(builder: (_) => PaperCheckScreen(card: widget.card, task: task)),
+    );
+    if (outcome == null || !mounted) return;
+    final step = outcome.continueAtStep;
+    if (step != null) {
+      // Fehler in diesem Schritt: Ursache wählen wie beim Aufdecken.
+      final at = step.clamp(0, _total - 1);
+      return setState(() {
+        _wrongAt = at;
+        _shown = at + 1;
+        _phase = _Phase.chooseCause;
+      });
+    }
+    switch (outcome.grade) {
+      case Grade.good || Grade.easy:
+        _send(isCorrect: true, signals: const AnswerSignals(confidence: AnswerConfidence.sure));
+      case Grade.hard:
+        _send(isCorrect: true, signals: const AnswerSignals(confidence: AnswerConfidence.unsure));
+      case Grade.again:
+        _send(isCorrect: false);
+      case null:
+        break;
+    }
+  }
 
   void _giveUp() => setState(() {
         _stuck = true;
@@ -193,6 +257,7 @@ class _PanikPaperViewState extends State<PanikPaperView> {
             icon: const Icon(Icons.visibility_outlined),
             label: const Text('Gerechnet – Lösung aufdecken'),
           ),
+          if (_given == 0 && widget.info.answer.trim().isNotEmpty) ..._resultEntry(c),
           TextButton(
             key: const ValueKey('panik-stuck'),
             onPressed: _giveUp,
@@ -279,6 +344,42 @@ class _PanikPaperViewState extends State<PanikPaperView> {
         ],
       ],
     );
+  }
+
+  /// Anderer Rechenweg: nur das Endergebnis eingeben, sonst Foto prüfen lassen.
+  List<Widget> _resultEntry(AppColors c) {
+    final verdict = _resultVerdict;
+    return [
+      const SizedBox(height: 18),
+      Text('Anders gerechnet? Gib nur dein Ergebnis ein:', style: TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
+      const SizedBox(height: 8),
+      MathInputField(
+        field: _resultField,
+        controller: _result,
+        verdict: verdict,
+        fieldKey: const ValueKey('panik-result'),
+        onSubmitted: _checkResult,
+        onChanged: () => setState(() => _resultVerdict = null),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('panik-result-check'),
+        onPressed: _checkResult,
+        icon: const Icon(Icons.fact_check_outlined),
+        label: const Text('Ergebnis prüfen'),
+      ),
+      if (verdict != null && !verdict.isCorrect) ...[
+        const SizedBox(height: 8),
+        VerdictBox(verdict: verdict),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
+          key: const ValueKey('panik-photo'),
+          onPressed: _photoCheck,
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: const Text('Foto meiner Rechnung prüfen lassen'),
+        ),
+      ],
+    ];
   }
 
   List<Widget> _procedureChoice(AppColors c) => [
