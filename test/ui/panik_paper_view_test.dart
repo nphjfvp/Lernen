@@ -10,6 +10,7 @@ import 'package:lernen/services/fsrs_service.dart';
 import 'package:lernen/theme/app_theme.dart';
 import 'package:lernen/ui/daily/question_answer_view.dart';
 import 'package:lernen/ui/tasks/paper_check_screen.dart';
+import 'package:lernen/ui/visual/worked_solution_screen.dart';
 
 /// Rechenweg-Karte wie aus PanikImport (Angaben in taskData['panik']).
 Flashcard _card({bool verified = true, String kind = 'task', int fade = 0}) => Flashcard(
@@ -172,6 +173,18 @@ void main() {
     expect(find.byKey(const ValueKey('panik-reveal')), findsNothing);
     await tap(tester, 'panik-understood');
     expect(results.single.correct, isTrue);
+  });
+
+  testWidgets('Lösungsbeispiel nicht verstanden: Tafel mit dieser Lösung, startet gleich', (tester) async {
+    await pump(tester, kind: 'example');
+    await tap(tester, 'panik-board');
+    await tester.pumpAndSettle();
+    final board = tester.widget<WorkedSolutionScreen>(find.byType(WorkedSolutionScreen));
+    expect(board.autoStart, isTrue);
+    expect(board.cardId, 'p1');
+    expect(board.reference, contains('1. Variablen trennen'));
+    expect(board.reference, contains('Ergebnis:'));
+    expect(results, isEmpty, reason: 'zählt erst mit „Verstanden“');
   });
 
   testWidgets('Fading: sichtbare Schritte mit Prinzip-Frage, letzter Schritt selbst rechnen', (tester) async {

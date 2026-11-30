@@ -48,7 +48,11 @@ class WorkedSolutionScreen extends StatefulWidget {
     this.header,
     this.onRefined,
     this.onFinished,
+    this.autoStart = false,
   });
+
+  /// Ohne gespeicherte Lösung gleich vorrechnen lassen (Aufgabe steht schon fest).
+  final bool autoStart;
 
   /// Bis zum letzten Schritt durchgearbeitet (einmal).
   final VoidCallback? onFinished;
@@ -181,7 +185,10 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
       if (widget.revealLimit != null && _maxT >= 0) _t = _maxT;
     }
     widget.revealLimit?.addListener(_onReveal);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _load();
+      if (widget.autoStart && _solution == null && mounted) await _start();
+    });
   }
 
   @override

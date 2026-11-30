@@ -12,6 +12,7 @@ import '../../services/step_checker.dart';
 import '../../theme/app_colors.dart';
 import '../tasks/math_input_field.dart';
 import '../tasks/paper_check_screen.dart';
+import '../visual/worked_solution_screen.dart';
 import '../widgets/math_text.dart';
 
 /// Ein wählbares Verfahren (Typ) für „Welches Verfahren?“.
@@ -188,6 +189,25 @@ class _PanikPaperViewState extends State<PanikPaperView> {
     }
   }
 
+  /// „Vorrechnen“ an der Tafel (WorkedSolutionScreen): die KI erklärt den Weg
+  /// dieser Lösung Schritt für Schritt, zu jedem Schritt kann man fragen. Wird
+  /// je Karte gespeichert – beim nächsten Mal ohne neue KI-Anfrage.
+  Future<void> _openBoard() => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WorkedSolutionScreen(
+            moduleId: widget.card.moduleId,
+            problem: widget.card.front,
+            reference: [
+              for (final (i, s) in widget.info.steps.indexed) '${i + 1}. ${s.label}: \$${s.result}\$',
+              if (widget.info.answer.trim().isNotEmpty) 'Ergebnis: \$${widget.info.answer}\$',
+            ].join('\n'),
+            image: WorkedSolutionScreen.imageOf(widget.card),
+            cardId: widget.card.id,
+            autoStart: true,
+          ),
+        ),
+      );
+
   void _giveUp() => setState(() {
         _stuck = true;
         _shown = _total;
@@ -308,6 +328,15 @@ class _PanikPaperViewState extends State<PanikPaperView> {
           _box(c, MathText('Ergebnis: \$${widget.info.answer}\$', style: TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
               color: allRight && !_example ? c.goodSoft : c.surfaceAlt),
           const SizedBox(height: 12),
+          if (_example || !allRight) ...[
+            FilledButton.tonalIcon(
+              key: const ValueKey('panik-board'),
+              onPressed: _openBoard,
+              icon: const Icon(Icons.co_present_outlined),
+              label: const Text('Nicht verstanden? An der Tafel vorrechnen – mit Fragen'),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (_example)
             FilledButton(
               key: const ValueKey('panik-understood'),

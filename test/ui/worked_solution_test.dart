@@ -268,6 +268,48 @@ void main() {
     expect(find.byKey(const ValueKey('worked-error')), findsOneWidget);
   });
 
+  testWidgets('autoStart: Aufgabe steht fest – rechnet gleich vor, ohne Knopf', (tester) async {
+    tester.view.physicalSize = const Size(1300, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sent = <String>[];
+    WorkedSolutionScreen.aiFactory = (key, model) => AiService(
+      apiKey: key,
+      model: model,
+      client: MockClient((r) async {
+        sent.add('${((jsonDecode(r.body) as Map)['messages'] as List)[1]['content']}');
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': jsonEncode(_aiSolution)},
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SettingsRepository>.value(
+        value: _SettingsWithKey(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const WorkedSolutionScreen(
+            moduleId: 'm1',
+            problem: r'Löse $\ln((48x+6)^2) = 10$.',
+            reference: '1. Log-Gesetz: x',
+            autoStart: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sent.single, contains('1. Log-Gesetz'));
+    expect(find.byKey(const ValueKey('work-board')), findsOneWidget);
+  });
+
   testWidgets('Vorrechnen: vorhandene Aufgabe aus dem Fach wählen', (tester) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;

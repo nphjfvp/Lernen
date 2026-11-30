@@ -4,6 +4,16 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8c. Panik-Modus: Lösungsbeispiel an der Tafel erklären lassen
+
+- Unter jedem **Lösungsbeispiel** (und nach einer falsch gelösten oder
+  aufgegebenen Aufgabe) gibt es **„Nicht verstanden? An der Tafel vorrechnen –
+  mit Fragen“**: die KI rechnet genau diese Lösung an der Tafel vor, Schritt
+  für Schritt mit Erklärung, und zu jedem Schritt kannst du fragen, dir eine
+  Herleitung oder feinere Schritte holen.
+- Die Tafel startet sofort (kein zweites „Vorrechnen“ nötig) und wird je
+  Aufgabe gespeichert – beim nächsten Öffnen ohne neue KI-Anfrage.
+
 ### 8b. Panik-Modus: anders gerechnet? Nur das Ergebnis eingeben
 
 - Bei Rechenaufgaben (auch im **Eingangstest**) muss man nicht mehr Schritt
