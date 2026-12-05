@@ -175,12 +175,13 @@ void main() {
     expect(results.single.correct, isTrue);
   });
 
-  testWidgets('Lösungsbeispiel nicht verstanden: Tafel mit dieser Lösung, startet gleich', (tester) async {
+  testWidgets('Lösungsbeispiel nicht verstanden: Vorlesung an der Tafel mit dieser Lösung, startet gleich', (tester) async {
     await pump(tester, kind: 'example');
     await tap(tester, 'panik-board');
     await tester.pumpAndSettle();
     final board = tester.widget<WorkedSolutionScreen>(find.byType(WorkedSolutionScreen));
     expect(board.autoStart, isTrue);
+    expect(board.lecture, isTrue);
     expect(board.cardId, 'p1');
     expect(board.reference, contains('1. Variablen trennen'));
     expect(board.reference, contains('Ergebnis:'));

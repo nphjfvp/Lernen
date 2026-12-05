@@ -189,9 +189,10 @@ class _PanikPaperViewState extends State<PanikPaperView> {
     }
   }
 
-  /// „Vorrechnen“ an der Tafel (WorkedSolutionScreen): die KI erklärt den Weg
-  /// dieser Lösung Schritt für Schritt, zu jedem Schritt kann man fragen. Wird
-  /// je Karte gespeichert – beim nächsten Mal ohne neue KI-Anfrage.
+  /// Vorlesung an der Tafel (WorkedSolutionScreen, lecture): die KI erklärt
+  /// den Weg dieser Lösung ganz langsam, zu jedem Schritt kann man fragen;
+  /// jeder weitere Durchgang fragt mehr selbst ab. Wird je Karte gespeichert –
+  /// beim nächsten Mal ohne neue KI-Anfrage.
   Future<void> _openBoard() => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => WorkedSolutionScreen(
@@ -204,7 +205,18 @@ class _PanikPaperViewState extends State<PanikPaperView> {
             image: WorkedSolutionScreen.imageOf(widget.card),
             cardId: widget.card.id,
             autoStart: true,
+            lecture: true,
           ),
+        ),
+      );
+
+  Widget _boardButton() => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: FilledButton.tonalIcon(
+          key: const ValueKey('panik-board'),
+          onPressed: _openBoard,
+          icon: const Icon(Icons.co_present_outlined),
+          label: const Text('Ganz langsam erklären lassen – Vorlesung an der Tafel, mit Fragen'),
         ),
       );
 
@@ -256,12 +268,15 @@ class _PanikPaperViewState extends State<PanikPaperView> {
         const SizedBox(height: 16),
         if (_phase == _Phase.choosing) ..._procedureChoice(c),
         if (_chosenProcedure != null) _procedureFeedback(c),
-        if (_example)
+        if (_example) ...[
+          _boardButton(),
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('Lies jeden Schritt und überlege kurz, warum er so geht – das Etikett nennt das Prinzip.',
+            child: Text('Oder lies selbst: Jeden Schritt durchgehen und überlegen, warum er so geht – das Etikett '
+                'nennt das Prinzip.',
                 style: TextStyle(color: c.inkMuted, height: 1.4)),
           ),
+        ],
         for (var i = 0; i < _shown; i++) _stepTile(c, i),
         if (_phase == _Phase.solving && !quizOpen) ...[
           Text(
@@ -328,15 +343,7 @@ class _PanikPaperViewState extends State<PanikPaperView> {
           _box(c, MathText('Ergebnis: \$${widget.info.answer}\$', style: TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
               color: allRight && !_example ? c.goodSoft : c.surfaceAlt),
           const SizedBox(height: 12),
-          if (_example || !allRight) ...[
-            FilledButton.tonalIcon(
-              key: const ValueKey('panik-board'),
-              onPressed: _openBoard,
-              icon: const Icon(Icons.co_present_outlined),
-              label: const Text('Nicht verstanden? An der Tafel vorrechnen – mit Fragen'),
-            ),
-            const SizedBox(height: 8),
-          ],
+          if (!_example && !allRight) _boardButton(),
           if (_example)
             FilledButton(
               key: const ValueKey('panik-understood'),

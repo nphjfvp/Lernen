@@ -319,9 +319,17 @@ class WorkedSolution {
     this.cardId,
     this.withCalculator = true,
     this.general = false,
+    this.lecture = false,
+    this.passes = 0,
   });
 
   final String id;
+
+  /// Vorlesung: langsam, mit Idee vorweg; jeder Durchgang fragt mehr ab.
+  final bool lecture;
+
+  /// Abgeschlossene Durchgänge der Vorlesung.
+  final int passes;
 
   /// Rezept: der Aufgabentyp allgemein erklärt (ohne konkrete Zahlen).
   final bool general;
@@ -347,7 +355,7 @@ class WorkedSolution {
     return p.length > 70 ? '${p.substring(0, 69)}…' : p;
   }
 
-  WorkedSolution copyWith({List<WorkStep>? steps, String? cardId}) => WorkedSolution(
+  WorkedSolution copyWith({List<WorkStep>? steps, String? cardId, int? passes}) => WorkedSolution(
     id: id,
     moduleId: moduleId,
     problem: problem,
@@ -359,6 +367,8 @@ class WorkedSolution {
     cardId: cardId ?? this.cardId,
     withCalculator: withCalculator,
     general: general,
+    lecture: lecture,
+    passes: passes ?? this.passes,
   );
 
   Map<String, dynamic> toMap() => {
@@ -373,6 +383,8 @@ class WorkedSolution {
     if (cardId != null) 'cardId': cardId,
     'withCalculator': withCalculator,
     if (general) 'general': true,
+    if (lecture) 'lecture': true,
+    if (passes > 0) 'passes': passes,
   };
 
   static WorkedSolution? fromMap(Object? raw) {
@@ -391,6 +403,8 @@ class WorkedSolution {
       cardId: raw['cardId'] == null ? null : '${raw['cardId']}',
       withCalculator: raw['withCalculator'] != false,
       general: raw['general'] == true,
+      lecture: raw['lecture'] == true,
+      passes: raw['passes'] is int ? raw['passes'] as int : 0,
     );
   }
 
@@ -406,6 +420,7 @@ class WorkedSolution {
     String? cardId,
     bool withCalculator = true,
     bool general = false,
+    bool lecture = false,
   }) {
     final rawSteps = json['steps'] ?? json['schritte'];
     return WorkedSolution(
@@ -420,6 +435,7 @@ class WorkedSolution {
       cardId: cardId,
       withCalculator: withCalculator,
       general: general,
+      lecture: lecture,
     );
   }
 }

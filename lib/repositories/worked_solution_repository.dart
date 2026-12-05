@@ -24,14 +24,18 @@ class WorkedSolutionRepository extends ChangeNotifier {
     return list;
   }
 
-  /// Die zuletzt zu einer Rechenweg-Karte vorgerechnete Lösung.
-  Future<WorkedSolution?> forCard(String cardId) async {
+  /// Die zuletzt zu einer Rechenweg-Karte vorgerechnete Lösung – bzw. mit
+  /// [lecture] die Vorlesung dazu (beide getrennt, eine ersetzt die andere nicht).
+  Future<WorkedSolution?> forCard(String cardId, {bool lecture = false}) async {
     final db = await _open();
     final records = await DatabaseService.workedSolutions.find(
       db,
       finder: Finder(filter: Filter.equals('cardId', cardId)),
     );
-    final list = [for (final r in records) ?WorkedSolution.fromMap(r.value)];
+    final list = [
+      for (final r in records)
+        if (WorkedSolution.fromMap(r.value) case final s? when s.lecture == lecture) s,
+    ];
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list.firstOrNull;
   }

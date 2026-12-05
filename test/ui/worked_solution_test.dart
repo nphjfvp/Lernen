@@ -9,12 +9,14 @@ import 'package:lernen/models/flashcard.dart';
 import 'package:lernen/repositories/flashcard_repository.dart';
 import 'package:lernen/models/worked_solution.dart';
 import 'package:lernen/repositories/settings_repository.dart';
+import 'package:lernen/repositories/worked_solution_repository.dart';
 import 'package:lernen/services/ai_service.dart';
 import 'package:lernen/theme/app_theme.dart';
 import 'package:lernen/ui/visual/calculator_sim.dart';
 import 'package:lernen/ui/visual/worked_board.dart';
 import 'package:lernen/ui/visual/worked_solution_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:sembast/sembast_memory.dart' show databaseFactoryMemory;
 
 class _Cards extends FlashcardRepository {
   @override
@@ -308,6 +310,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(sent.single, contains('1. Log-Gesetz'));
     expect(find.byKey(const ValueKey('work-board')), findsOneWidget);
+  });
+
+  test('Vorlesung: jeder Durchgang fragt mehr ab, „Aufgabe verstehen“ nie', () {
+    final steps = [
+      const WorkStep(title: 'Verstehen', kind: WorkKind.focus),
+      for (var i = 1; i <= 6; i++) WorkStep(title: 'S$i'),
+    ];
+    expect(WorkedSolutionScreen.lectureAsks(steps, 1), isEmpty);
+    expect(WorkedSolutionScreen.lectureAsks(steps, 2), {1, 4});
+    expect(WorkedSolutionScreen.lectureAsks(steps, 3), hasLength(4));
+    expect(WorkedSolutionScreen.lectureAsks(steps, 4), {1, 2, 3, 4, 5, 6});
+    expect(WorkedSolutionScreen.lectureAsks(steps, 9), {1, 2, 3, 4, 5, 6});
+  });
+
+  test('Vorlesung je Karte getrennt vom normalen Vorrechnen, Durchgänge bleiben gespeichert', () async {
+    final db = await databaseFactoryMemory.openDatabase('worked_${DateTime.now().microsecondsSinceEpoch}');
+    final repo = WorkedSolutionRepository(openDatabase: () async => db);
+    WorkedSolution make(String id, {bool lecture = false, int passes = 0}) => WorkedSolution(
+      id: id,
+      moduleId: 'm1',
+      problem: 'p',
+      detail: WorkDetail.fine,
+      steps: const [WorkStep(title: 'S')],
+      createdAt: DateTime(2026, 1, 1),
+      cardId: 'c1',
+      lecture: lecture,
+      passes: passes,
+    );
+    await repo.save(make('a'));
+    await repo.save(make('b', lecture: true, passes: 2));
+    expect((await repo.forCard('c1'))!.id, 'a');
+    final lecture = (await repo.forCard('c1', lecture: true))!;
+    expect((lecture.id, lecture.lecture, lecture.passes), ('b', true, 2));
+    expect(lecture.copyWith(steps: const []).passes, 2);
+  });
+
+  testWidgets('Vorlesung: erst nur zuhören, im nächsten Durchgang selbst erklären', (tester) async {
+    tester.view.physicalSize = const Size(1300, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sent = <String>[];
+    WorkedSolutionScreen.aiFactory = (key, model) => AiService(
+      apiKey: key,
+      model: model,
+      client: MockClient((r) async {
+        sent.add('${((jsonDecode(r.body) as Map)['messages'] as List)[1]['content']}');
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': jsonEncode(_aiSolution)},
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SettingsRepository>.value(
+        value: _SettingsWithKey(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const WorkedSolutionScreen(
+            moduleId: 'm1',
+            problem: r'Löse $\ln((48x+6)^2) = 10$.',
+            autoStart: true,
+            lecture: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sent.single, contains('VORLESUNG'));
+    expect(sent.single, contains('fein'));
+    expect(find.textContaining('Durchgang 1: nur zuhören'), findsOneWidget);
+    expect(find.byKey(const ValueKey('worked-ask-panel')), findsNothing);
+    for (var i = 0; i < 20 && find.byKey(const ValueKey('lecture-end')).evaluate().isEmpty; i++) {
+      await tester.tap(find.byKey(const ValueKey('worked-next')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Durchgang 1 geschafft'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('lecture-again')));
+    await tester.tap(find.byKey(const ValueKey('lecture-again')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Durchgang 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('worked-ask-panel')), findsOneWidget, reason: 'Schritt 1 selbst erklären');
+    expect(find.textContaining('Weißt du noch'), findsOneWidget);
   });
 
   testWidgets('Vorrechnen: vorhandene Aufgabe aus dem Fach wählen', (tester) async {

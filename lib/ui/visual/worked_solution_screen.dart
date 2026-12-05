@@ -49,7 +49,24 @@ class WorkedSolutionScreen extends StatefulWidget {
     this.onRefined,
     this.onFinished,
     this.autoStart = false,
+    this.lecture = false,
   });
+
+  /// Vorlesung: ganz langsam mit Idee vorweg (fein). Durchgang 1 nur zuhören,
+  /// jeder weitere fragt mehr Schritte in eigenen Worten ab ([lectureAsks]).
+  final bool lecture;
+
+  /// Welche Schritte im Durchgang [pass] abgefragt werden: im ersten keiner,
+  /// dann ein Drittel, zwei Drittel, ab dem vierten alle (außer „Aufgabe
+  /// verstehen“) – gleichmäßig verteilt.
+  static Set<int> lectureAsks(List<WorkStep> steps, int pass) {
+    final candidates = [
+      for (var i = 0; i < steps.length; i++)
+        if (steps[i].kind != WorkKind.focus) i,
+    ];
+    final count = (candidates.length * (pass - 1).clamp(0, 3) / 3).ceil();
+    return {for (var k = 0; k < count; k++) candidates[k * candidates.length ~/ count]};
+  }
 
   /// Ohne gespeicherte Lösung gleich vorrechnen lassen (Aufgabe steht schon fest).
   final bool autoStart;
@@ -178,6 +195,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
   void initState() {
     super.initState();
     _solution = widget.solution;
+    if (widget.lecture) _detail = WorkDetail.fine;
     if (_solution != null) {
       _detail = _solution!.detail;
       _calculator = _solution!.withCalculator;
@@ -241,11 +259,12 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
     final repo = _repo;
     if (repo == null) {
       await _loadTypes();
-      if (_solution != null && _socratic && _askStep == null) _beginAsk();
+      if (widget.lecture && _solution != null) _startPass();
+    if (_solution != null && _socratic && _askStep == null) _beginAsk();
       return;
     }
     if (openExisting && _solution == null && _cardId != null) {
-      final existing = await repo.forCard(_cardId!);
+      final existing = await repo.forCard(_cardId!, lecture: widget.lecture);
       if (existing != null) {
         setState(() {
           _solution = existing;
@@ -261,6 +280,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
       setState(() => _saved = saved);
     }
     await _loadTypes();
+    if (widget.lecture && _solution != null) _startPass();
     if (_solution != null && _socratic && _askStep == null) _beginAsk();
   }
 
@@ -314,6 +334,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
         calculator: _calculator && !_general,
         image: _image,
         general: _general,
+        lecture: widget.lecture,
       );
       final solution = WorkedSolution.fromAi(
         json,
@@ -326,6 +347,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
         cardId: _general ? null : _cardId,
         withCalculator: _calculator && !_general,
         general: _general,
+        lecture: widget.lecture,
       );
       if (solution.steps.isEmpty) {
         throw AiServiceException('Die KI hat keine lesbaren Schritte geliefert.', rawResponse: '$json');
@@ -337,6 +359,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
         _chats.clear();
         _resetSocratic();
       });
+      if (widget.lecture) _startPass();
       if (_socratic) _beginAsk();
     } on AiServiceException catch (e) {
       setState(() {
@@ -360,13 +383,46 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
     final max = _maxT;
     if (max < 0) return;
     setState(() => _t = t.clamp(0, max));
-    if (!_finishedReported && _t >= _playback.length - 1 && widget.onFinished != null) {
-      _finishedReported = true;
-      widget.onFinished!();
-    }
+    _checkEnd();
   }
 
   bool _finishedReported = false;
+
+  void _checkEnd() {
+    if (_t < _playback.length - 1) return;
+    if (!_finishedReported && widget.onFinished != null) {
+      _finishedReported = true;
+      widget.onFinished!();
+    }
+    if (widget.lecture && !_passCounted) {
+      _passCounted = true;
+      _solution = _solution!.copyWith(passes: _pass);
+      _repo?.save(_solution!);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Vorlesung: Durchgänge
+  // ---------------------------------------------------------------------------
+
+  /// Laufender Durchgang (ab 1).
+  int _pass = 1;
+  bool _passCounted = false;
+
+  /// Nächsten Durchgang von vorn: mehr Schritte selbst erklären.
+  void _startPass() {
+    final solution = _solution!;
+    final asks = WorkedSolutionScreen.lectureAsks(solution.steps, solution.passes + 1);
+    _stopAuto();
+    setState(() {
+      _resetSocratic();
+      _pass = solution.passes + 1;
+      _passCounted = false;
+      _socratic = asks.isNotEmpty;
+      _practiceOnly = asks;
+      _t = 0;
+    });
+  }
 
   void _next() {
     if (_askStep != null) return;
@@ -440,6 +496,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
       _praise = praise.isEmpty ? null : (step: step, text: praise);
       _t = _playback.startOf(step);
     });
+    _checkEnd();
   }
 
   Future<void> _checkIdea() async {
@@ -738,7 +795,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
       _cardId = card.id;
       _error = null;
     });
-    final existing = await _repo?.forCard(card.id);
+    final existing = await _repo?.forCard(card.id, lecture: widget.lecture);
     if (existing != null && mounted) {
       setState(() {
         _solution = existing;
@@ -775,10 +832,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
     final c = context.colors;
     final solution = _solution;
     if (widget.embedded) {
-      return Material(
-        color: c.bg,
-        child: solution == null ? const SizedBox.shrink() : _buildPlayer(c, solution),
-      );
+      return Material(color: c.bg, child: solution == null ? const SizedBox.shrink() : _buildPlayer(c, solution));
     }
     // Beim Verlassen: Hat man jeden Schritt selbst gewusst? (Zählt dann nicht
     // als Hilfe – siehe QuestionWithHelp.)
@@ -1104,6 +1158,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
               children: [
                 ?widget.header,
+                if (widget.lecture) _lectureBanner(c, solution),
                 if (solution.problem.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -1150,6 +1205,7 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
                 ],
                 if (_error != null) _errorBox(c),
                 if (_atEnd && ask == null && _socratic) _socraticSummary(c, solution),
+                if (_atEnd && ask == null && widget.lecture) _lectureEnd(c),
                 if (_atEnd && ask == null && solution.answer.isNotEmpty)
                   Container(
                     key: const ValueKey('worked-answer'),
@@ -1273,15 +1329,18 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
     final s = _solution!.steps[step];
     final result = _ideaResult;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final question = switch (s.kind) {
-      WorkKind.focus => 'Was ist hier gegeben, was ist gesucht – und was verlangt die Aufgabe genau?',
-      WorkKind.text => 'Was gehört als Nächstes in die Antwort?',
-      WorkKind.table => 'Was trägst du als Nächstes in die Tabelle ein – und woher weißt du es?',
-      WorkKind.math =>
-        chunks.isEmpty
-            ? 'Was machst du als Nächstes?'
-            : 'Tipp an, woran du arbeiten würdest, und schreib, was du damit machst.',
-    };
+    final question = widget.lecture && s.kind != WorkKind.focus
+        ? 'Weißt du noch, was jetzt kommt? Erklär in eigenen Worten, was man hier macht und warum – '
+              'Rechnen musst du nichts. Weißt du es nicht, spul einfach vor.'
+        : switch (s.kind) {
+            WorkKind.focus => 'Was ist hier gegeben, was ist gesucht – und was verlangt die Aufgabe genau?',
+            WorkKind.text => 'Was gehört als Nächstes in die Antwort?',
+            WorkKind.table => 'Was trägst du als Nächstes in die Tabelle ein – und woher weißt du es?',
+            WorkKind.math =>
+              chunks.isEmpty
+                  ? 'Was machst du als Nächstes?'
+                  : 'Tipp an, woran du arbeiten würdest, und schreib, was du damit machst.',
+          };
     return Container(
       key: const ValueKey('worked-ask-panel'),
       padding: const EdgeInsets.all(14),
@@ -1431,6 +1490,57 @@ class _WorkedSolutionScreenState extends State<WorkedSolutionScreen> with SafeSe
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lectureBanner(AppColors c, WorkedSolution solution) {
+    final asks = _practiceOnly?.length ?? 0;
+    return Container(
+      key: const ValueKey('lecture-banner'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(14)),
+      child: Text(
+        asks == 0
+            ? 'Vorlesung · Durchgang $_pass: nur zuhören, du musst nichts rechnen. Unklar? Bei jedem Schritt '
+                  '„Frage“ stellen oder ihn feiner erklären lassen.'
+            : 'Vorlesung · Durchgang $_pass: zwischendurch fragt dich die Tafel $asks '
+                  '${asks == 1 ? 'Schritt' : 'Schritte'} in eigenen Worten ab – die KI prüft und erklärt '
+                  'dir, wo der Denkfehler liegt.',
+        style: const TextStyle(fontSize: 13.5, height: 1.35),
+      ),
+    );
+  }
+
+  Widget _lectureEnd(AppColors c) {
+    final next = WorkedSolutionScreen.lectureAsks(_solution!.steps, _pass + 1).length;
+    return Container(
+      key: const ValueKey('lecture-end'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Durchgang $_pass geschafft', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            'Wiederhol die Vorlesung, bis du alles selbst erklären kannst – nächstes Mal fragt sie dich '
+            '$next ${next == 1 ? 'Schritt' : 'Schritte'} ab.',
+            style: const TextStyle(fontSize: 13, height: 1.35),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const ValueKey('lecture-again'),
+            onPressed: () {
+              _startPass();
+              _beginAsk();
+            },
+            icon: const Icon(Icons.replay),
+            label: Text('Durchgang ${_pass + 1} starten'),
           ),
         ],
       ),

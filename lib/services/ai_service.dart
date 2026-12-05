@@ -3453,9 +3453,25 @@ Antworte AUSSCHLIESSLICH mit validem JSON, ohne Codefences:
     bool calculator = true,
     Uint8List? image,
     bool general = false,
+    bool lecture = false,
   }) async {
     if (problem.trim().isEmpty && image == null) throw AiServiceException('Gib zuerst die Aufgabe ein.');
     final text = StringBuffer();
+    if (lecture) {
+      text
+        ..writeln(
+          'MODUS: VORLESUNG – die Person hat das Thema bisher NICHT verstanden und sieht es praktisch zum ersten Mal. '
+          'Erkläre wie eine geduldige Professorin an der Tafel, langsam und ohne Sprünge: '
+          'Beginne nach dem focus-Schritt mit 1–3 "text"-Schritten zur IDEE (worum geht es, was bedeutet es anschaulich, '
+          'wozu braucht man es, ein ganz kleines Mini-Beispiel). Führe jeden Begriff und jedes Zeichen ein, bevor du es '
+          'benutzt. Jeder Rechenschritt bekommt ein ausführliches "say" (3–6 Sätze): was passiert, WARUM gerade jetzt, '
+          'woran man erkennt, dass dieser Schritt dran ist, und – wo es passt – den typischen Fehler, den man hier macht. '
+          'Benutzt ein Schritt ein Verfahren (z.B. Integrieren, Ableiten, Kettenregel), erkläre es an dieser Stelle kurz '
+          'an einem einfachen Beispiel wie x². Die Person muss NICHTS selbst rechnen. '
+          'Ende mit einem "text"-Schritt „Zusammenfassung“: das Vorgehen in 3–5 merkbaren Punkten.',
+        )
+        ..writeln();
+    }
     if (general) {
       text
         ..writeln(
@@ -3639,7 +3655,7 @@ SEI FLEXIBEL: Es gibt fast immer mehrere richtige Wege und Reihenfolgen. Der erw
   - "falsch": falsche Idee, falscher Teil markiert, mathematisch falsch oder führt nicht weiter.
 - "covers" (nur bei "richtig"): "ganz", wenn danach der erwartete Schritt erledigt ist (die Tafel ist dort angekommen, wo der erwartete Schritt endet, oder gleichwertig); "teil", wenn danach noch etwas davon fehlt.
 - "line" (nur bei "richtig"): die Zeile an der Tafel NACH dem Vorschlag – genau so, wie die Person es gemacht hat, auch wenn sie anders vorgeht als erwartet (LaTeX ohne $, vollständige Gleichung bzw. ganzer Term).
-- "feedback": 1–2 Sätze an die Person (Du-Form). Bei "richtig" bestätigen und den Fachbegriff nennen; bei "teil" zusätzlich fragen, was als Nächstes kommt – OHNE es zu verraten. Sonst sagen, was stimmt und was fehlt, ohne den Schritt zu verraten.
+- "feedback": 1–2 Sätze an die Person (Du-Form). Bei "richtig" bestätigen und den Fachbegriff nennen; bei "teil" zusätzlich fragen, was als Nächstes kommt – OHNE es zu verraten. Sonst sagen, was stimmt und was fehlt, und den Denkfehler dahinter konkret benennen (warum die Idee so nicht klappt), ohne den Schritt zu verraten.
 - "hint": nur bei "teilweise"/"falsch" ein kleiner Denkanstoß (eine Frage oder ein Stichwort), sonst leer.
 Formeln mit $…$. Antworte NUR mit JSON: {"verdict": "richtig", "covers": "ganz", "line": "...", "feedback": "...", "hint": ""}""";
 

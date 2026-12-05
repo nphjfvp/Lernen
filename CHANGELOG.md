@@ -4,6 +4,23 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8d. Panik-Modus: Vorlesung an der Tafel – langsam, wiederholbar
+
+- Beim **Lösungsbeispiel** steht jetzt ganz oben **„Ganz langsam erklären
+  lassen – Vorlesung an der Tafel, mit Fragen“** (auch nach einer falsch
+  gelösten Aufgabe). Die KI erklärt erst die Idee (worum geht es, was bedeutet
+  es anschaulich, ein Mini-Beispiel), führt jeden Begriff ein und erklärt jeden
+  Schritt ausführlich – inklusive typischer Fehler und, wo ein Verfahren wie
+  Integrieren vorkommt, kurz an einem einfachen Beispiel wie x². Zum Schluss
+  eine Zusammenfassung des Vorgehens.
+- **Durchgang 1: nur zuhören**, nichts selbst rechnen. Ist etwas unklar, bei
+  jedem Schritt fragen oder ihn feiner erklären lassen.
+- **Vorlesung wiederholen**: jeder weitere Durchgang fragt mehr Schritte ab
+  (ein Drittel, zwei Drittel, dann alle) – du erklärst in eigenen Worten, was
+  man dort macht und warum, die KI prüft und benennt bei einem Fehler den
+  Denkfehler. Weißt du es nicht, spulst du vor und siehst den Schritt wieder.
+- Die Vorlesung und die Zahl der Durchgänge werden je Aufgabe gespeichert.
+
 ### 8c. Panik-Modus: Lösungsbeispiel an der Tafel erklären lassen
 
 - Unter jedem **Lösungsbeispiel** (und nach einer falsch gelösten oder

@@ -488,7 +488,7 @@ Leicht → Mittel → Schwer für GETRENNTE Karten desselben Sachverhalts.
 
 Entwicklungszweig: `claude/neue-lern-app-fokus-ej3k48` (App-Branch – fertige Änderungen
 immer direkt dorthin pushen, auch aus anderen Sitzungs-Branches; siehe CLAUDE.md). `flutter analyze`
-sauber, 1943 Tests grün (auch mit `TZ=Europe/Berlin`), `flutter build web`
+sauber, 1946 Tests grün (auch mit `TZ=Europe/Berlin`), `flutter build web`
 erfolgreich.
 
 Umgesetzt sind 135 Punkte – einzeln, mit Klassen-/Key-/Test-Namen, in
@@ -544,7 +544,9 @@ Panik-Modus B4: Rechenaufgaben auf Papier Schritt für Schritt abgleichen, Fehle
 Panik-Modus B5–B8: Tagesplan, Beispiele mit Fading, Verfahren wählen, Probeklausuren, Fortschritt (141),
 Panik-Fach ohne Reiter, immer ein großer „Jetzt“-Knopf (142),
 Panik-Rechenaufgabe mit anderem Rechenweg: nur Endergebnis eingeben (StepChecker), sonst Foto prüfen (PaperCheckScreen) (143),
-Panik-Lösungsbeispiel/verpasste Aufgabe: „An der Tafel vorrechnen – mit Fragen“ (WorkedSolutionScreen, `autoStart`) (144).
+Panik-Lösungsbeispiel/verpasste Aufgabe: „An der Tafel vorrechnen – mit Fragen“ (WorkedSolutionScreen, `autoStart`) (144),
+Vorlesung an der Tafel (WorkedSolutionScreen `lecture`): langsam mit Idee vorweg, Durchgänge mit wachsender Abfrage
+(`lectureAsks`), `passes` je Karte gespeichert, getrennt vom normalen Vorrechnen; Panik-Beispiel öffnet sie (145).
 
 **Aufgaben für den Nutzer bauen** („ins Postfach“, Übungsblatt schicken):
 Skill `.claude/skills/postfach/SKILL.md` befolgen – Postfach-Code nie ins
