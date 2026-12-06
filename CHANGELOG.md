@@ -4,6 +4,13 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8e. Claude-Postfach auf allen Geräten
+
+- Der **Postfach-Code** wird jetzt auch beim Synchronisieren per
+  **Sync-Code** auf die anderen Geräte übertragen (bisher nur mit Konto).
+  Einmal auf einem Gerät eingetragen, sehen Handy, Windows und Web-App
+  dieselben Lieferungen.
+
 ### 8d. Panik-Modus: Vorlesung an der Tafel – langsam, wiederholbar
 
 - Beim **Lösungsbeispiel** steht jetzt ganz oben **„Ganz langsam erklären

@@ -191,13 +191,14 @@ void main() {
     expect(find.byKey(const ValueKey('inbox-empty')), findsOneWidget);
   });
 
-  test('Postfach-Code: geheim wie der API-Key, nie durch einen leeren Cloud-Wert gelöscht', () {
+  test('Postfach-Code: reist mit Konto und Sync-Code mit, nie durch einen leeren Cloud-Wert gelöscht', () {
     const settings = AppSettings(inboxCode: 'abcd-efgh-jkmn-pqrs');
     expect(syncedSettingsOf(settings, includeSecrets: true)['inboxCode'], 'abcd-efgh-jkmn-pqrs');
-    expect(syncedSettingsOf(settings, includeSecrets: false)['inboxCode'], isNull);
+    expect(syncedSettingsOf(settings, includeSecrets: false)['inboxCode'], 'abcd-efgh-jkmn-pqrs');
     expect(mergeAiSettings(const AppSettings(), {'inboxCode': 'neu-neu-neu-neu-neu'}).inboxCode, 'neu-neu-neu-neu-neu');
     expect(mergeAiSettings(settings, {'inboxCode': null}).inboxCode, 'abcd-efgh-jkmn-pqrs');
-    expect(syncedAiSettingsForPull({'inboxCode': 'x'}, acceptApiKey: false)['inboxCode'], isNull);
+    expect(syncedAiSettingsForPull({'inboxCode': 'x'}, acceptApiKey: false)['inboxCode'], 'x');
+    expect(syncedAiSettingsForPull({'openRouterApiKey': 'k'}, acceptApiKey: false)['openRouterApiKey'], isNull);
     expect(AppSettings.fromMap(settings.toMap()).inboxCode, 'abcd-efgh-jkmn-pqrs');
     expect(settings.copyWith(inboxCode: '').inboxCode, isNull, reason: 'leer = entfernen');
     expect(settings.copyWith().inboxCode, 'abcd-efgh-jkmn-pqrs');

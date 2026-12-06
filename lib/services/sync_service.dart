@@ -64,7 +64,10 @@ Map<String, dynamic> syncedSettingsOf(AppSettings settings, {required bool inclu
       'crosscheckModelId': settings.crosscheckModelId,
       // Zugangsdaten zum eigenen PDF-Speicher sind geheim wie der API-Key.
       'pdfStorage': includeSecrets ? settings.pdfStorage.toMap() : null,
-      'inboxCode': includeSecrets ? settings.inboxCode : null,
+      // Reist auch per Sync-Code: er öffnet nur das Postfach (Lernaufgaben, die
+      // man vor dem Übernehmen prüft) – weniger als der Lernstand, den der
+      // Sync-Code ohnehin zeigt; ohne ihn sähe ein neues Gerät nichts.
+      'inboxCode': settings.inboxCode,
       'chunkGranularity': settings.chunkGranularity.name,
       'rollingContextEnabled': settings.rollingContextEnabled,
       'checkpointQuizPageInterval': settings.checkpointQuizPageInterval,
@@ -150,7 +153,7 @@ AppSettings mergeAiSettings(AppSettings current, Map<String, dynamic>? synced) {
 /// übernommenen KI-Einstellungen (siehe SyncService.pull) – rein, testbar.
 Map<String, dynamic> syncedAiSettingsForPull(Map<String, dynamic> synced, {required bool acceptApiKey}) {
   if (acceptApiKey) return synced;
-  return {...synced, 'openRouterApiKey': null, 'pdfStorage': null, 'inboxCode': null};
+  return {...synced, 'openRouterApiKey': null, 'pdfStorage': null};
 }
 
 /// Übernimmt Verlauf und Statistik aus einem heruntergeladenen Stand.

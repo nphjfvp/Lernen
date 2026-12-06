@@ -1335,8 +1335,8 @@ Dritte Runde (gründliche Code-Analyse, siehe `CODE_ANALYSE.md`):
     createdAt, `taskCount` über `AiService.parseImportedTasks`; `InboxBackend` + `FirestoreInboxBackend`
     `inbox/{code}/items`; `ClaudeInbox.fetch` neueste zuerst, `remove`, `testBackend`, `isAvailable`).
     firestore.rules + `firestoreRulesText`: `inbox/{code}/items/{item}` get/list/create/delete bei
-    `code.size() >= 16`. `AppSettings.inboxCode` (copyWith '' = entfernen; Sync nur mit Secrets,
-    Pull per Sync-Code entfernt ihn). ui/inbox/claude_inbox_screen.dart (`ClaudeInboxScreen`, Keys
+    `code.size() >= 16`. `AppSettings.inboxCode` (copyWith '' = entfernen; Sync per Konto und Sync-Code (seit 146),
+    Pull lässt ihn stehen). ui/inbox/claude_inbox_screen.dart (`ClaudeInboxScreen`, Keys
     `inbox-item-i`, `inbox-take-i`, `inbox-discard-i`, `inbox-empty`, `inbox-refresh`, Fach-Dialog
     `inbox-module`/`inbox-module-ok`, `guessModule` = gleich/enthalten/≥6 gleiche Anfangsbuchstaben;
     öffnet `TaskImportScreen(initialJson:)`, löscht die Lieferung nur, wenn dort gespeichert wurde),
@@ -1941,3 +1941,14 @@ Dritte Runde (gründliche Code-Analyse, siehe `CODE_ANALYSE.md`):
     Block-Liste nur noch Überblick (nicht tippbar, `panik-block-<i>` mit Haken/aktuellem Block); `_placementCard`
     entfernt, Texte je Block in `_blockText`. Tests: Panik-Fach am Handy (412 px, keine Reiter, Knopf > 80 px),
     Panik-Bildschirm über `panik-next`.
+143. Panik-Rechenaufgabe mit eigenem Weg: `PanikPaperView` nimmt nur das Endergebnis (`_resultField`, StepChecker;
+    Keys `panik-result`, `panik-result-check`), sonst Foto über `PaperCheckScreen` (`panik-photo`).
+144. Panik-Lösungsbeispiel an der Tafel: `PanikPaperView._openBoard` → `WorkedSolutionScreen(autoStart: true)` mit
+    Referenz aus den Schritten (`panik-board`).
+145. Vorlesung: `WorkedSolutionScreen.lecture` (fein, `AiService.solveWorked(lecture:)` mit Idee vorweg und
+    Zusammenfassung), `WorkedSolution.lecture`/`passes`, `WorkedSolutionRepository.forCard(lecture:)` getrennt;
+    `lectureAsks(steps, pass)` = 0, ⅓, ⅔, alle Nicht-focus-Schritte; `_startPass`, `_checkEnd` zählt den
+    Durchgang (auch nach `_reveal`), Keys `lecture-banner`, `lecture-end`, `lecture-again`. `checkWorkedIdea`
+    benennt den Denkfehler. Panik-Beispiel öffnet die Vorlesung oben (`panik-board`).
+146. Postfach-Code reist auch per Sync-Code mit (`syncedSettingsOf` immer, `syncedAiSettingsForPull` lässt ihn
+    stehen); API-Key und PDF-Speicher weiter nur per Konto.
