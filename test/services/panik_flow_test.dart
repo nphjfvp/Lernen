@@ -69,6 +69,14 @@ void main() {
       expect(flow.mastered, isFalse);
     });
 
+    test('Vorlesung am vollständigen Beispiel, danach geht es gefadet weiter', () {
+      final flow = PanikLearnFlow(cards: cards());
+      expect(flow.lectureCard!.id, 'ex1');
+      flow.skipExample();
+      expect((flow.stage, flow.current!.id), (LearnStage.faded, 'ex2'));
+      expect(PanikLearnFlow(cards: [card('t', 'A', 'task')]).lectureCard!.id, 't');
+    });
+
     test('Sitzt schon (Eingangstest): keine Beispiele', () {
       final flow = PanikLearnFlow(cards: cards(), skipExamples: true);
       expect(flow.current!.id, startsWith('t'));

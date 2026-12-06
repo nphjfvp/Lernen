@@ -6,6 +6,7 @@ import '../../services/answer_signals.dart';
 import '../../services/panik_import.dart';
 import '../../theme/app_colors.dart';
 import '../daily/card_review_mixin.dart';
+import 'panik_choice_screen.dart';
 import 'panik_paper_view.dart';
 
 /// Stufe im Lernablauf eines neuen Typs (adaptives Fading, siehe
@@ -54,6 +55,16 @@ class PanikLearnFlow {
   int tasksDone = 0;
   bool mastered = false;
 
+  /// Karte, an der die Vorlesung den Typ erklärt: das vollständige Beispiel,
+  /// sonst das gefadete, sonst die erste Aufgabe.
+  Flashcard? get lectureCard => _examples.firstOrNull ?? _faded.firstOrNull ?? _tasks.firstOrNull;
+
+  /// Nach der Vorlesung: das vollständige Beispiel nicht noch einmal zeigen.
+  void skipExample() {
+    _examples.clear();
+    if (stage == LearnStage.example) stage = _faded.isNotEmpty ? LearnStage.faded : LearnStage.partial;
+  }
+
   /// Nächste Karte oder null (fertig).
   Flashcard? get current {
     if (mastered || tasksDone >= maxTasks) return null;
@@ -95,7 +106,11 @@ class PanikLearnFlow {
   }
 }
 
-/// Neuer Typ im Panik-Modus: Beispiel → Fading → ähnliche Aufgaben, adaptiv.
+/// Neuer Typ im Panik-Modus: erst die Vorlesung an der Tafel (nichts selbst
+/// rechnen), dann freiwillig Auswahl-Aufgaben mit Taschenrechner; erst wenn
+/// man sich sicher fühlt Fading → ähnliche Aufgaben, adaptiv. Solange keine
+/// Aufgabe gerechnet ist, gilt der Typ als nicht eingeführt und kommt am
+/// nächsten Tag wieder – die Vorlesung dann mit mehr Fragen.
 /// Aufgaben zählen normal für FSRS/Ampel und das Antwort-Protokoll,
 /// Beispiele nicht (sie sind Lernmaterial).
 class PanikLearnScreen extends StatefulWidget {
@@ -124,6 +139,32 @@ class _PanikLearnScreenState extends State<PanikLearnScreen> with CardReviewMixi
   late final _flow = PanikLearnFlow(cards: widget.cards, skipExamples: widget.skipExamples);
   int _round = 0;
 
+  /// Erst die Vorlesung (Startseite des Typs), außer der Typ sitzt schon.
+  late bool _lecturePhase = !widget.skipExamples && _flow.lectureCard != null;
+  bool _lectureOpened = false;
+
+  Future<void> _openLecture() async {
+    final card = _flow.lectureCard!;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => PanikPaperView.lectureFor(card, PanikCardInfo.of(card)!)));
+    if (mounted) setState(() => _lectureOpened = true);
+  }
+
+  Future<void> _openChoices() {
+    final card = _flow.lectureCard!;
+    return Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PanikChoiceScreen(
+        topic: widget.title,
+        example: '${card.front}\n\n${PanikPaperView.referenceOf(PanikCardInfo.of(card)!)}',
+      ),
+    ));
+  }
+
+  void _toPaper() => setState(() {
+        _lecturePhase = false;
+        if (_lectureOpened) _flow.skipExample();
+      });
+
   Future<void> _done(Flashcard card, {required bool isCorrect, required AnswerSignals signals}) async {
     final info = PanikCardInfo.of(card)!;
     if (info.kind != PanikItemKind.example) {
@@ -142,7 +183,9 @@ class _PanikLearnScreenState extends State<PanikLearnScreen> with CardReviewMixi
     final card = _flow.current;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: card == null
+      body: _lecturePhase
+          ? _lectureHub(c)
+          : card == null
           ? ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -174,4 +217,48 @@ class _PanikLearnScreenState extends State<PanikLearnScreen> with CardReviewMixi
             ),
     );
   }
+
+  Widget _lectureHub(AppColors c) => ListView(
+        key: const ValueKey('panik-lecture-hub'),
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('Erst verstehen', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.ink)),
+          const SizedBox(height: 6),
+          Text(
+            'Die Vorlesung erklärt dir diesen Typ ganz langsam an der Tafel – rechnen musst du nichts. Ist etwas '
+            'unklar, frag bei jedem Schritt nach. Jedes Mal, wenn du sie wiederholst, fragt sie dich mehr selbst ab.',
+            style: TextStyle(color: c.inkMuted, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            key: const ValueKey('panik-lecture'),
+            onPressed: _openLecture,
+            icon: const Icon(Icons.co_present_outlined),
+            label: Text(_lectureOpened ? 'Vorlesung nochmal (mehr Fragen)' : 'Vorlesung starten'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          ),
+          const SizedBox(height: 20),
+          Text('Freiwillig', style: TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('panik-choices'),
+            onPressed: _openChoices,
+            icon: const Icon(Icons.checklist),
+            label: const Text('Üben mit Auswahl-Antworten und Taschenrechner'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('panik-to-paper'),
+            onPressed: _toPaper,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Ich hab’s verstanden – Aufgaben auf Papier'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const ValueKey('panik-lecture-later'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Für heute fertig – morgen kommt die Vorlesung mit mehr Fragen wieder'),
+          ),
+        ],
+      );
 }

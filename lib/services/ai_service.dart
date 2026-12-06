@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -17,6 +18,7 @@ import '../models/gantt_task.dart';
 import '../models/interactive_task.dart';
 import '../models/lecture_walk.dart';
 import '../models/lab_experiment.dart' show LabExperiment, LabFeedback;
+import '../models/panik_choice.dart';
 import '../models/paper_review.dart';
 import '../models/drawing_task.dart';
 import '../models/error_hunt.dart';
@@ -3643,6 +3645,41 @@ Antworte AUSSCHLIESSLICH mit validem JSON, ohne Codefences:
       line: line,
     );
   }
+
+  /// Freiwillige Übung im Panik-Modus: [count] kleine Auswahl-Aufgaben zum
+  /// Aufgabentyp [topic] (Lösungsbeispiel [example]) – lösbar durch Nachdenken
+  /// und den Taschenrechner, jede falsche Antwort ein typischer Denkfehler.
+  Future<List<PanikChoice>> panikChoices({required String topic, required String example, int count = 4}) async {
+    final text = StringBuffer()
+      ..writeln('Aufgabentyp: ${_cap(topic.trim(), 300)}')
+      ..writeln()
+      ..writeln('Lösungsbeispiel (Aufgabe und Weg):')
+      ..writeln(_cap(example.trim(), 5000))
+      ..writeln()
+      ..writeln('Erstelle $count Auswahl-Aufgaben.');
+    final raw = await _complete(_panikChoiceSystemPrompt, text.toString(), temperature: 0.4);
+    final json = await _json(raw);
+    final list = json['questions'] ?? json['fragen'];
+    final random = Random();
+    final choices = [
+      for (final q in (list is List ? list : const []))
+        if (PanikChoice.fromMap(q) case final c?) c.shuffled(random),
+    ];
+    if (choices.isEmpty) {
+      throw AiServiceException('Die KI hat keine Übungsfragen geliefert – bitte erneut versuchen.', rawResponse: raw);
+    }
+    return choices;
+  }
+
+  static const _panikChoiceSystemPrompt = r"""
+Du bist ein geduldiger Mathe-Tutor in einer Lern-App. Die Person hat einen Aufgabentyp gerade in einer Vorlesung erklärt bekommen und will FREIWILLIG üben – ohne selbst lange zu rechnen. Erstelle kleine Auswahl-Aufgaben (Multiple Choice), die sich durch Verstehen und höchstens eine kurze Rechnung mit dem Taschenrechner lösen lassen.
+
+- Reihenfolge: erst Verständnis („Was ist hier der erste Schritt?“, „Warum darf man …?“), dann je ein einzelner Rechenschritt einer ÄHNLICHEN Aufgabe mit anderen Zahlen (nie die ganze Aufgabe auf einmal).
+- Jede Frage hat genau 4 Antworten, genau eine richtig. Die 3 falschen Antworten sind TYPISCHE DENKFEHLER (z.B. Vorzeichen vergessen, falsche Regel, nach der falschen Variable abgeleitet) – keine Zufallswerte.
+- "mistake" bei jeder falschen Antwort: 1–2 Sätze (Du-Form), welcher Denkfehler zu genau dieser Antwort führt und wie man ihn vermeidet.
+- "explanation": warum die richtige Antwort stimmt, in kleinen Schritten.
+- Formeln in LaTeX mit $…$. Deutsch.
+Antworte NUR mit JSON: {"questions": [{"question": "...", "options": [{"text": "...", "correct": true}, {"text": "...", "mistake": "..."}, …], "explanation": "..."}]}""";
 
   static const _workedIdeaSystemPrompt = r"""
 Du bist ein sokratischer Tutor in einer Lern-App. Eine Person lernt Lösungswege wie Vokabeln: Sie sieht die Tafel, markiert einen Teil und beschreibt, was sie als Nächstes tun würde. Du prüfst, ob ihr Vorschlag ein richtiger, zielführender nächster Schritt ist.

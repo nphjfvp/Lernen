@@ -73,6 +73,23 @@ class PanikPaperView extends StatefulWidget {
     return info.fade > 0 && info.fade < n ? n - info.fade : n;
   }
 
+  /// Musterlösung der Karte als Text („1. Prinzip: $…$“, „Ergebnis: …“).
+  static String referenceOf(PanikCardInfo info) => [
+        for (final (i, s) in info.steps.indexed) '${i + 1}. ${s.label}: \$${s.result}\$',
+        if (info.answer.trim().isNotEmpty) 'Ergebnis: \$${info.answer}\$',
+      ].join('\n');
+
+  /// Die Vorlesung zu dieser Karte (je Karte gespeichert, startet sofort).
+  static WorkedSolutionScreen lectureFor(Flashcard card, PanikCardInfo info) => WorkedSolutionScreen(
+        moduleId: card.moduleId,
+        problem: card.front,
+        reference: referenceOf(info),
+        image: WorkedSolutionScreen.imageOf(card),
+        cardId: card.id,
+        autoStart: true,
+        lecture: true,
+      );
+
   @override
   State<PanikPaperView> createState() => _PanikPaperViewState();
 }
@@ -193,22 +210,8 @@ class _PanikPaperViewState extends State<PanikPaperView> {
   /// den Weg dieser Lösung ganz langsam, zu jedem Schritt kann man fragen;
   /// jeder weitere Durchgang fragt mehr selbst ab. Wird je Karte gespeichert –
   /// beim nächsten Mal ohne neue KI-Anfrage.
-  Future<void> _openBoard() => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => WorkedSolutionScreen(
-            moduleId: widget.card.moduleId,
-            problem: widget.card.front,
-            reference: [
-              for (final (i, s) in widget.info.steps.indexed) '${i + 1}. ${s.label}: \$${s.result}\$',
-              if (widget.info.answer.trim().isNotEmpty) 'Ergebnis: \$${widget.info.answer}\$',
-            ].join('\n'),
-            image: WorkedSolutionScreen.imageOf(widget.card),
-            cardId: widget.card.id,
-            autoStart: true,
-            lecture: true,
-          ),
-        ),
-      );
+  Future<void> _openBoard() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => PanikPaperView.lectureFor(widget.card, widget.info)));
 
   Widget _boardButton() => Padding(
         padding: const EdgeInsets.only(bottom: 10),

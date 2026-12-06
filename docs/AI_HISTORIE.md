@@ -1952,3 +1952,11 @@ Dritte Runde (gründliche Code-Analyse, siehe `CODE_ANALYSE.md`):
     benennt den Denkfehler. Panik-Beispiel öffnet die Vorlesung oben (`panik-board`).
 146. Postfach-Code reist auch per Sync-Code mit (`syncedSettingsOf` immer, `syncedAiSettingsForPull` lässt ihn
     stehen); API-Key und PDF-Speicher weiter nur per Konto.
+147. Panik neuer Typ, Vorlesung zuerst: `PanikLearnScreen` beginnt (außer `skipExamples`) mit `_lectureHub`
+    (`panik-lecture-hub`, `panik-lecture` → `PanikPaperView.lectureFor(PanikLearnFlow.lectureCard)`,
+    `panik-choices` → `PanikChoiceScreen`, `panik-to-paper` → Ablauf, nach geöffneter Vorlesung ohne volles
+    Beispiel (`skipExample`), `panik-lecture-later`). `PanikPaperView.referenceOf`/`lectureFor` statisch.
+    `models/panik_choice.dart` (`PanikChoice.fromMap`, `shuffled`, `mistakeOf`), `AiService.panikChoices`
+    (4 MC, falsche Antworten = Denkfehler mit "mistake"). `ui/panik/panik_choice_screen.dart` (Keys `choice-i`,
+    `choice-feedback`, `choice-next`, `choice-calc` mit CalculatorSim, `choice-more`, `choice-done`; zählt nicht
+    für FSRS). `PanikScreen._openType` für Plan-Blöcke und antippbare Typen (`panik-type-<id>`).

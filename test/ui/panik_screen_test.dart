@@ -14,6 +14,7 @@ import 'package:lernen/services/panik_import.dart';
 import 'package:lernen/theme/app_colors.dart';
 import 'package:lernen/ui/panik/panik_mock_screen.dart';
 import 'package:lernen/ui/panik/panik_screen.dart';
+import 'package:lernen/ui/visual/worked_solution_screen.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -91,9 +92,30 @@ void main() {
     expect(find.byKey(const ValueKey('panik-placement')), findsNothing);
     expect(find.text('Jetzt: Neu: Ableiten'), findsOneWidget);
 
-    // Neuer Typ: Lernablauf startet mit dem (gefadeten) Lösungsbeispiel.
+    // Neuer Typ: erst die Vorlesung, Üben freiwillig.
     await tap('panik-next');
+    expect(find.byKey(const ValueKey('panik-lecture-hub')), findsOneWidget);
+    expect(find.text('Vorlesung starten'), findsOneWidget);
+    await tap('panik-lecture');
+    final board = tester.widget<WorkedSolutionScreen>(find.byType(WorkedSolutionScreen));
+    expect((board.lecture, board.autoStart), (true, true));
+    await tester.pageBack();
+    await settle();
+    expect(find.text('Vorlesung nochmal (mehr Fragen)'), findsOneWidget);
+    // Wer sich sicher fühlt, geht aufs Papier – dann mit dem (gefadeten) Beispiel.
+    await tap('panik-to-paper');
     expect(find.text('Beispiel – Rest selbst rechnen'), findsOneWidget);
+    await tester.pageBack();
+    await settle();
+
+    // Jeder Typ öffnet seine Vorlesung auch außerhalb des Plans.
+    final typeRow = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('panik-type-'));
+    final ableiten = find.ancestor(of: find.text('Ableiten'), matching: typeRow);
+    expect(ableiten, findsOneWidget);
+    await tester.ensureVisible(ableiten);
+    await tester.tap(ableiten);
+    await settle();
+    expect(find.byKey(const ValueKey('panik-lecture-hub')), findsOneWidget);
     await tester.pageBack();
     await settle();
 

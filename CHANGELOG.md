@@ -4,6 +4,24 @@ Was sich geändert hat – das Neueste oben. Die Nummern (5a … 7t) sind die
 früheren Abschnittsnummern aus der README und bleiben als Verweis erhalten.
 Ausführliche Beschreibung der Funktionen: [docs/FUNKTIONEN.md](docs/FUNKTIONEN.md).
 
+### 8f. Panik-Modus: erst verstehen, dann rechnen
+
+- Ein **neuer Aufgabentyp** startet jetzt mit **„Erst verstehen“**: großer
+  Knopf **„Vorlesung starten“** – die Vorlesung an der Tafel erklärt den Typ
+  ganz langsam, du musst nichts rechnen. Beim nächsten Mal heißt er
+  „Vorlesung nochmal (mehr Fragen)“.
+- **Freiwillig üben mit Auswahl-Antworten und Taschenrechner**: kleine
+  Multiple-Choice-Aufgaben zum Typ (erst Verständnis, dann einzelne
+  Rechenschritte einer ähnlichen Aufgabe). Jede falsche Antwort ist ein
+  typischer Denkfehler – die App erklärt genau diesen. Zählt nicht für den
+  Lernstand.
+- **Aufgaben auf Papier erst, wenn du willst** („Ich hab’s verstanden“).
+  Rechnest du noch keine, kommt der Typ am nächsten Tag wieder – die
+  Vorlesung dann mit mehr Fragen.
+- **Jeder Typ ist jederzeit erreichbar**: unten bei „Wie sicher bist du?“
+  auf einen Typ tippen → Vorlesung und Üben, auch bei Typen, die du schon
+  hattest (z.B. in deinem bisherigen Mathe-Fach).
+
 ### 8e. Claude-Postfach auf allen Geräten
 
 - Der **Postfach-Code** wird jetzt auch beim Synchronisieren per

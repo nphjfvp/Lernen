@@ -186,7 +186,7 @@ class _PanikScreenState extends State<PanikScreen> {
           ),
         ],
         const SizedBox(height: 20),
-        _progress(c, types, progress, plan),
+        _progress(c, types, progress, plan, cards, concepts),
         const SizedBox(height: 24),
         OutlinedButton(key: const ValueKey('panik-settings'), onPressed: () => setState(() => _state = null), child: const Text('Datum/Lernstunden ändern')),
         TextButton(key: const ValueKey('panik-end'), onPressed: () => _end(state), child: const Text('Panik-Modus beenden')),
@@ -252,7 +252,7 @@ class _PanikScreenState extends State<PanikScreen> {
   (String, String, IconData) _blockText(PlanBlock b, Map<String, TypeProgress> progress, Map<String, String> titles) => switch (b.kind) {
         PlanBlockKind.newType => (
             'Neu: ${titles[b.typeId] ?? b.typeId}',
-            (progress[b.typeId]?.mastered ?? false) ? 'Sitzt schon – direkt Aufgaben' : 'Beispiel → Fading → selbst rechnen',
+            (progress[b.typeId]?.mastered ?? false) ? 'Sitzt schon – direkt Aufgaben' : 'Vorlesung → freiwillig üben → selbst rechnen',
             Icons.lightbulb_outline
           ),
         PlanBlockKind.mixed => (
@@ -304,16 +304,7 @@ class _PanikScreenState extends State<PanikScreen> {
     final now = DateTime.now();
     switch (b.kind) {
       case PlanBlockKind.newType:
-        final typeCards = [for (final c in cards) if (PanikCardInfo.of(c)?.typeId == b.typeId) c];
-        final concept = concepts.where((c) => typeCards.any((t) => t.conceptId == c.id)).firstOrNull;
-        await nav.push(MaterialPageRoute(
-          builder: (_) => PanikLearnScreen(
-            title: concept?.title ?? 'Neuer Typ',
-            cards: typeCards,
-            skipExamples: progress[b.typeId]?.mastered ?? false,
-            recognition: concept?.explanation.split('\n\n').firstOrNull ?? '',
-          ),
-        ));
+        await _openType(b.typeId!, cards, concepts, skipExamples: progress[b.typeId]?.mastered ?? false);
       case PlanBlockKind.mixed:
         final set = PanikPlanner.mixedSet(
           cards: cards,
@@ -344,7 +335,8 @@ class _PanikScreenState extends State<PanikScreen> {
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   // ---------------------------------------------------------------- Fortschritt
-  Widget _progress(AppColors c, List<PlanType> types, Map<String, TypeProgress> progress, DayPlan plan) {
+  Widget _progress(AppColors c, List<PlanType> types, Map<String, TypeProgress> progress, DayPlan plan,
+      List<Flashcard> cards, List<Concept> concepts) {
     double share(bool core) {
       final group = types.where((t) => t.core == core).toList();
       if (group.isEmpty) return 0;
@@ -365,24 +357,48 @@ class _PanikScreenState extends State<PanikScreen> {
         const SizedBox(height: 8),
         Text('Pflichtkern ${(share(true) * 100).round()} % sicher · Ausbau ${(share(false) * 100).round()} % · $status',
             key: const ValueKey('panik-progress-summary'), style: TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
+        Text('Tipp auf einen Typ: Vorlesung und freiwillig üben – jederzeit, auch außerhalb des Plans.',
+            style: TextStyle(color: c.inkMuted, fontSize: 12.5)),
+        const SizedBox(height: 4),
         for (final t in types)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                Expanded(child: Text('${t.core ? '' : '(Ausbau) '}${t.title}', style: TextStyle(fontSize: 13, color: c.ink))),
-                SizedBox(
-                  width: 90,
-                  child: (progress[t.id]?.confidence) == null
-                      ? Text(progress[t.id]?.introduced ?? false ? 'noch offen' : 'neu', style: TextStyle(fontSize: 12, color: c.inkMuted))
-                      : LinearProgressIndicator(value: progress[t.id]!.confidence, minHeight: 6, color: c.good, backgroundColor: c.surfaceAlt),
-                ),
-              ],
+          InkWell(
+            key: ValueKey('panik-type-${t.id}'),
+            onTap: () => _openType(t.id, cards, concepts),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.co_present_outlined, size: 18, color: c.accent),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${t.core ? '' : '(Ausbau) '}${t.title}', style: TextStyle(fontSize: 13, color: c.ink))),
+                  SizedBox(
+                    width: 90,
+                    child: (progress[t.id]?.confidence) == null
+                        ? Text(progress[t.id]?.introduced ?? false ? 'noch offen' : 'neu', style: TextStyle(fontSize: 12, color: c.inkMuted))
+                        : LinearProgressIndicator(value: progress[t.id]!.confidence, minHeight: 6, color: c.good, backgroundColor: c.surfaceAlt),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
     );
+  }
+
+  /// Lernablauf eines Typs: [skipExamples] = sitzt schon, direkt Aufgaben;
+  /// sonst zuerst die Vorlesung.
+  Future<void> _openType(String typeId, List<Flashcard> cards, List<Concept> concepts, {bool skipExamples = false}) {
+    final typeCards = [for (final c in cards) if (PanikCardInfo.of(c)?.typeId == typeId) c];
+    final concept = concepts.where((c) => typeCards.any((t) => t.conceptId == c.id)).firstOrNull;
+    return Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PanikLearnScreen(
+        title: concept?.title ?? 'Neuer Typ',
+        cards: typeCards,
+        skipExamples: skipExamples,
+        recognition: concept?.explanation.split('\n\n').firstOrNull ?? '',
+      ),
+    ));
   }
 
   Future<void> _end(PanikState state) async {
